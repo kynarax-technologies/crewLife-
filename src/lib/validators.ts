@@ -203,9 +203,52 @@ export const aiProposedActionSchema = z.discriminatedUnion('type', [
     contributionFrequency: z.enum(['weekly', 'biweekly', 'monthly']).default('monthly'),
     notes: z.string().max(400).optional().default(''),
   }),
+  z.object({
+    type: z.literal('save_note'),
+    title: z.string().trim().min(1).max(140),
+    content: z.string().trim().min(1).max(4000),
+    category: z.enum(['general', 'finance', 'travel', 'duty', 'reminder']).optional().default('general'),
+  }),
 ]);
 
 export type AIProposedAction = z.infer<typeof aiProposedActionSchema>;
+
+export const noteSchema = z.object({
+  title: z.string().trim().min(1, 'Note title is required.').max(140),
+  content: z.string().trim().min(1, 'Note content is required.').max(4000),
+  category: z.enum(['general', 'finance', 'travel', 'duty', 'reminder']).optional().default('general'),
+  source: z.enum(['voice', 'text', 'ai']).optional().default('text'),
+});
+
+export const allowedAudioMimeTypes = [
+  'audio/webm',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/mp3',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/mp4',
+  'audio/m4a',
+  'audio/x-m4a',
+  'audio/aac',
+] as const;
+
+export const transcribeAudioSchema = z.object({
+  audioBase64: z.string().trim().min(16, 'Recorded audio is empty.').max(10_000_000, 'Audio clip is too large (keep under 60 seconds).'),
+  mimeType: z
+    .string()
+    .trim()
+    .transform((m) => m.split(';')[0].trim().toLowerCase())
+    .refine(
+      (m) => (allowedAudioMimeTypes as readonly string[]).includes(m),
+      { message: 'Unsupported audio format.' },
+    ),
+});
+
+export const speakTextSchema = z.object({
+  text: z.string().trim().min(1, 'Text is required.').max(1500, 'Text is too long to read aloud.'),
+  voice: z.enum(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']).optional().default('Kore'),
+});
 
 export const announcementSchema = z.object({
   title: z.string().trim().min(1).max(140),

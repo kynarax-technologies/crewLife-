@@ -9,6 +9,7 @@ import {
   expenses,
   income,
   incomeCategories,
+  notes,
   notifications,
   recurringCommitments,
   savingsContributions,
@@ -68,6 +69,7 @@ export async function loadUserWorkspace(user: AuthenticatedUser) {
     commitmentRows,
     notificationRows,
     announcementRows,
+    noteRows,
   ] = await Promise.all([
     db.select().from(currencies).orderBy(asc(currencies.code)),
     db
@@ -128,6 +130,11 @@ export async function loadUserWorkspace(user: AuthenticatedUser) {
       .orderBy(desc(notifications.createdAt))
       .limit(50),
     db.select().from(announcements).orderBy(desc(announcements.createdAt)).limit(5),
+    db
+      .select()
+      .from(notes)
+      .where(eq(notes.userId, user.id))
+      .orderBy(desc(notes.updatedAt), desc(notes.id)),
   ]);
 
   const currentSummary = computeMonthlySummary(expenseRows, incomeRows, currentMonth);
@@ -230,6 +237,7 @@ export async function loadUserWorkspace(user: AuthenticatedUser) {
     recurringCommitments: commitmentRows,
     notifications: notificationRows,
     announcements: announcementRows,
+    notes: noteRows,
     dashboard: {
       currentSummary,
       previousSummary,
@@ -390,6 +398,12 @@ export async function buildAIContextForUser(user: AuthenticatedUser): Promise<AI
       amountHome: e.amountHome,
       categoryName: e.categoryName,
       expenseDate: e.expenseDate,
+    })),
+    savedNotes: ws.notes.slice(0, 15).map((n) => ({
+      title: n.title,
+      category: n.category,
+      content: n.content.slice(0, 280),
+      source: n.source,
     })),
     expenseCategories: ws.expenseCategories.map((c) => c.name),
     incomeCategories: ws.incomeCategories.map((c) => c.name),

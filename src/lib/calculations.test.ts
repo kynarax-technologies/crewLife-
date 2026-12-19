@@ -10,7 +10,13 @@ import {
   escapeCsvCell,
   estimateEndOfMonthForecast,
 } from './calculations.ts';
-import { aiProposedActionSchema, expenseSchema } from './validators.ts';
+import {
+  aiProposedActionSchema,
+  expenseSchema,
+  noteSchema,
+  speakTextSchema,
+  transcribeAudioSchema,
+} from './validators.ts';
 
 test('decimal-safe arithmetic avoids IEEE-754 floating point drift', () => {
   assert.equal(addMoney('0.1', '0.2'), '0.3000');
@@ -227,3 +233,48 @@ test('Zod validation rejects invalid expense amounts and accepts AI action paylo
   assert.equal(action.success, true);
   assert.equal(computePercent('1', '4'), 25);
 });
+
+test('noteSchema and save_note AI action validate personal notes accurately', () => {
+  const validNote = noteSchema.safeParse({
+    title: 'Layover pharmacy reminder',
+    content: 'Buy travel adapter and ibuprofen before Frankfurt flight.',
+    category: 'travel',
+    source: 'voice',
+  });
+  assert.equal(validNote.success, true);
+
+  const emptyNote = noteSchema.safeParse({ title: '   ', content: '' });
+  assert.equal(emptyNote.success, false);
+
+  const aiNoteAction = aiProposedActionSchema.safeParse({
+    type: 'save_note',
+    title: 'Per diem follow-up',
+    content: 'Check November layover allowance on payroll portal.',
+    category: 'finance',
+  });
+  assert.equal(aiNoteAction.success, true);
+});
+
+test('audio transcription strips codec suffix and enforces MIME allowlist & TTS bounds', () => {
+  const webmWithCodec = transcribeAudioSchema.safeParse({
+    audioBase64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEA',
+    mimeType: 'audio/webm;codecs=opus',
+  });
+  assert.equal(webmWithCodec.success, true);
+  if (webmWithCodec.success) {
+    assert.equal(webmWithCodec.data.mimeType, 'audio/webm');
+  }
+
+  const badMime = transcribeAudioSchema.safeParse({
+    audioBase64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEA',
+    mimeType: 'application/javascript',
+  });
+  assert.equal(badMime.success, false);
+
+  const goodSpeak = speakTextSchema.safeParse({ text: 'Welcome aboard. Your monthly spend is 840 QAR.', voice: 'Kore' });
+  assert.equal(goodSpeak.success, true);
+
+  const tooLongSpeak = speakTextSchema.safeParse({ text: 'a'.repeat(1600) });
+  assert.equal(tooLongSpeak.success, false);
+});
+

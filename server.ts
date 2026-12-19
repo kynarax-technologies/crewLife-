@@ -18,6 +18,7 @@ import {
   expenses,
   income,
   incomeCategories,
+  notes,
   notifications,
   recurringCommitments,
   savingsContributions,
@@ -38,15 +39,22 @@ import {
   exchangeRateOverrideSchema,
   expenseSchema,
   incomeSchema,
+  noteSchema,
   profileUpdateSchema,
   recurringCommitmentSchema,
   savingsContributionSchema,
   savingsGoalSchema,
+  speakTextSchema,
+  transcribeAudioSchema,
   tripSchema,
 } from './src/lib/validators.ts';
 import { resolveExchangeRate } from './src/server/rates.ts';
 import { buildAIContextForUser, loadUserWorkspace } from './src/server/context.ts';
-import { runCrewLifeAssistant } from './src/server/gemini.ts';
+import {
+  runCrewLifeAssistant,
+  synthesizeCrewLifeSpeech,
+  transcribeCrewLifeAudio,
+} from './src/server/gemini.ts';
 import { adminRouter, getUserAiUsageCountToday } from './src/server/adminRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -54,6 +62,80 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 app.disable('x-powered-by');
+
+// Voice transcription accepts a larger JSON body only after authentication.
+app.post(
+  '/api/ai/transcribe',
+  requireAuth,
+  express.json({ limit: '14mb' }),
+  async (req: AuthRequest, res) => {
+    const user = req.authUser!;
+    try {
+      const parsed = transcribeAudioSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid audio payload.' });
+        return;
+      }
+
+      const [aiSetting] = await db
+        .select()
+        .from(systemSettings)
+        .where(eq(systemSettings.key, 'ai_config'))
+        .limit(1);
+      const aiCfg = (aiSetting?.value ?? {}) as {
+        enabled?: boolean;
+        dailyMessageLimitPerUser?: number;
+      };
+
+      if (aiCfg.enabled === false) {
+        res.status(503).json({ error: 'CrewLife voice tools are currently paused by an administrator.' });
+        return;
+      }
+
+      const limit = Number(aiCfg.dailyMessageLimitPerUser || 100);
+      const usedToday = await getUserAiUsageCountToday(user.id);
+      if (usedToday >= limit) {
+        await db.insert(aiUsageRecords).values({
+          userId: user.id,
+          model: 'gemini-3.5-transcribe',
+          feature: 'voice_transcribe',
+          status: 'rate_limited',
+          errorCode: 'DAILY_LIMIT',
+        });
+        res.status(429).json({ error: 'Daily AI limit reached. Please try again tomorrow.' });
+        return;
+      }
+
+      const result = await transcribeCrewLifeAudio(parsed.data.audioBase64, parsed.data.mimeType);
+
+      await db.insert(aiUsageRecords).values({
+        userId: user.id,
+        model: result.model,
+        feature: 'voice_transcribe',
+        status: 'ok',
+        latencyMs: result.latencyMs,
+      });
+
+      res.json({ transcript: result.transcript });
+    } catch (error) {
+      console.error('Voice transcription error:', error);
+      await db
+        .insert(aiUsageRecords)
+        .values({
+          userId: user.id,
+          model: 'gemini-3.5-transcribe',
+          feature: 'voice_transcribe',
+          status: 'error',
+          errorCode: error instanceof Error ? error.name : 'TRANSCRIBE_ERROR',
+        })
+        .catch(() => {});
+      const message =
+        error instanceof Error ? error.message : 'Could not transcribe that recording. Please try again.';
+      res.status(502).json({ error: message });
+    }
+  },
+);
+
 app.use(express.json({ limit: '1mb' }));
 
 // Health check
@@ -159,6 +241,7 @@ app.get('/api/me/export', requireAuth, async (req: AuthRequest, res) => {
           trips: ws.trips,
           calendarEvents: ws.calendarEvents,
           recurringCommitments: ws.recurringCommitments,
+          notes: ws.notes,
         },
         null,
         2,
@@ -1431,6 +1514,18 @@ app.post('/api/ai/messages/:id/confirm', requireAuth, async (req: AuthRequest, r
         })
         .returning();
       createdRecord = row;
+    } else if (action.type === 'save_note') {
+      const [row] = await db
+        .insert(notes)
+        .values({
+          userId: user.id,
+          title: action.title,
+          content: action.content,
+          category: action.category ?? 'general',
+          source: 'ai',
+        })
+        .returning();
+      createdRecord = row;
     }
 
     await db
@@ -1456,6 +1551,158 @@ app.post('/api/ai/messages/:id/cancel', requireAuth, async (req: AuthRequest, re
   } catch (error) {
     console.error('AI action cancel error:', error);
     res.status(500).json({ error: 'Unable to cancel action.' });
+  }
+});
+
+// --- CrewLife Voice Speech Synthesis (TTS) ---
+app.post('/api/ai/speak', requireAuth, async (req: AuthRequest, res) => {
+  const user = req.authUser!;
+  try {
+    const parsed = speakTextSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid text for speech.' });
+      return;
+    }
+
+    const [aiSetting] = await db
+      .select()
+      .from(systemSettings)
+      .where(eq(systemSettings.key, 'ai_config'))
+      .limit(1);
+    const aiCfg = (aiSetting?.value ?? {}) as {
+      enabled?: boolean;
+      dailyMessageLimitPerUser?: number;
+    };
+
+    if (aiCfg.enabled === false) {
+      res.status(503).json({ error: 'CrewLife voice tools are currently paused by an administrator.' });
+      return;
+    }
+
+    const result = await synthesizeCrewLifeSpeech(parsed.data.text, parsed.data.voice);
+
+    await db.insert(aiUsageRecords).values({
+      userId: user.id,
+      model: result.model,
+      feature: 'voice_speak',
+      status: 'ok',
+      latencyMs: result.latencyMs,
+    });
+
+    res.json({
+      audioBase64: result.audioBase64,
+      mimeType: result.mimeType,
+    });
+  } catch (error) {
+    console.error('Speech synthesis error:', error);
+    await db
+      .insert(aiUsageRecords)
+      .values({
+        userId: user.id,
+        model: 'gemini-3.8-flash-lite-tts',
+        feature: 'voice_speak',
+        status: 'error',
+        errorCode: error instanceof Error ? error.name : 'TTS_ERROR',
+      })
+      .catch(() => {});
+    const message =
+      error instanceof Error ? error.message : 'Unable to generate spoken audio right now.';
+    res.status(502).json({ error: message });
+  }
+});
+
+// --- Personal Voice & Text Notes CRUD (strictly user-scoped) ---
+app.get('/api/notes', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const rows = await db
+      .select()
+      .from(notes)
+      .where(eq(notes.userId, req.authUser!.id))
+      .orderBy(desc(notes.updatedAt), desc(notes.id));
+    res.json({ notes: rows });
+  } catch (error) {
+    console.error('List notes error:', error);
+    res.status(500).json({ error: 'Unable to load your notes.' });
+  }
+});
+
+app.post('/api/notes', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const parsed = noteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid note data.' });
+      return;
+    }
+    const [created] = await db
+      .insert(notes)
+      .values({
+        userId: req.authUser!.id,
+        title: parsed.data.title,
+        content: parsed.data.content,
+        category: parsed.data.category,
+        source: parsed.data.source,
+      })
+      .returning();
+    res.status(201).json({ note: created });
+  } catch (error) {
+    console.error('Create note error:', error);
+    res.status(500).json({ error: 'Unable to save note.' });
+  }
+});
+
+app.patch('/api/notes/:id', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid note ID.' });
+      return;
+    }
+    const parsed = noteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid note data.' });
+      return;
+    }
+    const [updated] = await db
+      .update(notes)
+      .set({
+        title: parsed.data.title,
+        content: parsed.data.content,
+        category: parsed.data.category,
+        source: parsed.data.source,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(notes.id, id), eq(notes.userId, req.authUser!.id)))
+      .returning();
+    if (!updated) {
+      res.status(404).json({ error: 'Note not found.' });
+      return;
+    }
+    res.json({ note: updated });
+  } catch (error) {
+    console.error('Update note error:', error);
+    res.status(500).json({ error: 'Unable to update note.' });
+  }
+});
+
+app.delete('/api/notes/:id', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid note ID.' });
+      return;
+    }
+    const deleted = await db
+      .delete(notes)
+      .where(and(eq(notes.id, id), eq(notes.userId, req.authUser!.id)))
+      .returning({ id: notes.id });
+    if (!deleted[0]) {
+      res.status(404).json({ error: 'Note not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Delete note error:', error);
+    res.status(500).json({ error: 'Unable to delete note.' });
   }
 });
 

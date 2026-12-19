@@ -427,3 +427,21 @@ export const announcements = pgTable('announcements', {
   createdByUserId: integer('created_by_user_id').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+// 22. Personal Voice & Text Notes (strictly scoped to userId)
+export const notes = pgTable(
+  'notes',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    title: text('title').notNull(),
+    content: text('content').notNull(),
+    category: text('category').notNull().default('general'), // 'general' | 'finance' | 'travel' | 'duty' | 'reminder'
+    source: text('source').notNull().default('text'), // 'voice' | 'text' | 'ai'
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('notes_user_created_idx').on(table.userId, table.createdAt)],
+);

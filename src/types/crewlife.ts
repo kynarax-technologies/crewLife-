@@ -240,6 +240,7 @@ export interface WorkspacePayload {
   recurringCommitments: RecurringCommitmentItem[];
   notifications: NotificationItem[];
   announcements: AnnouncementItem[];
+  notes: NoteItem[];
   dashboard: {
     currentSummary: {
       monthKey: string;
@@ -305,3 +306,14 @@ export interface AIMessage {
   actionStatus: 'pending' | 'confirmed' | 'cancelled' | null;
   createdAt: string;
 }
+
+export interface NoteItem {
+  id: number;
+  title: string;
+  content: string;
+  category: 'general' | 'finance' | 'travel' | 'duty' | 'reminder';
+  source: 'voice' | 'text' | 'ai';
+  createdAt: string;
+  updatedAt: string;
+}
+
