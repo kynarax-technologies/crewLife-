@@ -17,6 +17,12 @@ import {
   speakTextSchema,
   transcribeAudioSchema,
 } from './validators.ts';
+import {
+  formatExchangeRateDisplay,
+  getDefaultUsdTarget,
+  invertExchangeRate,
+  resolveUsdDisplayFromSources,
+} from './rateDisplay.ts';
 
 test('decimal-safe arithmetic avoids IEEE-754 floating point drift', () => {
   assert.equal(addMoney('0.1', '0.2'), '0.3000');
@@ -277,4 +283,53 @@ test('audio transcription strips codec suffix and enforces MIME allowlist & TTS 
   const tooLongSpeak = speakTextSchema.safeParse({ text: 'a'.repeat(1600) });
   assert.equal(tooLongSpeak.success, false);
 });
+
+test('USD exchange rate display helper respects manual overrides, live FX, and formatting', () => {
+  assert.equal(invertExchangeRate('3.64000000'), '0.27472527');
+  assert.equal(getDefaultUsdTarget('QAR'), 'QAR');
+  assert.equal(getDefaultUsdTarget('USD'), 'EUR');
+  assert.equal(getDefaultUsdTarget('USD', 'GBP'), 'GBP');
+  assert.equal(formatExchangeRateDisplay('3.64000000'), '3.64');
+  assert.equal(formatExchangeRateDisplay('0.92150000'), '0.9215');
+  assert.equal(formatExchangeRateDisplay('154.00000000'), '154.00');
+
+  const persisted = [
+    {
+      userId: null,
+      baseCurrency: 'USD',
+      targetCurrency: 'QAR',
+      rate: '3.64000000',
+      source: 'CrewLife Reference Rate',
+      isManual: false,
+      effectiveAt: '2026-12-01T00:00:00.000Z',
+    },
+    {
+      userId: 7,
+      baseCurrency: 'USD',
+      targetCurrency: 'EUR',
+      rate: '0.95000000',
+      source: 'Manual entry',
+      isManual: true,
+      effectiveAt: '2026-12-10T00:00:00.000Z',
+    },
+  ];
+  const live = { QAR: '3.64100000', EUR: '0.92000000' };
+
+  // User manual override wins over live FX, while keeping liveMarketRate for comparison
+  const eurRes = resolveUsdDisplayFromSources('EUR', 7, persisted, live, '2026-12-19T12:00:00Z');
+  assert.equal(eurRes?.rate, '0.95000000');
+  assert.equal(eurRes?.isManual, true);
+  assert.equal(eurRes?.liveMarketRate, '0.92000000');
+
+  // Without user override, live FX wins over global reference rate
+  const qarRes = resolveUsdDisplayFromSources('QAR', 7, persisted, live, '2026-12-19T12:00:00Z');
+  assert.equal(qarRes?.rate, '3.64100000');
+  assert.equal(qarRes?.isLive, true);
+
+  // Without live FX, falls back cleanly to global reference rate
+  const fallbackRes = resolveUsdDisplayFromSources('QAR', 7, persisted, null, null);
+  assert.equal(fallbackRes?.rate, '3.64000000');
+  assert.equal(fallbackRes?.isLive, false);
+});
+
 

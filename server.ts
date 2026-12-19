@@ -48,7 +48,7 @@ import {
   transcribeAudioSchema,
   tripSchema,
 } from './src/lib/validators.ts';
-import { resolveExchangeRate } from './src/server/rates.ts';
+import { getLiveUsdRates, listEffectiveRates, resolveExchangeRate } from './src/server/rates.ts';
 import { buildAIContextForUser, loadUserWorkspace } from './src/server/context.ts';
 import {
   runCrewLifeAssistant,
@@ -1153,6 +1153,43 @@ app.post('/api/exchange-rates', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Create exchange rate override error:', error);
     res.status(500).json({ error: 'Unable to save exchange rate.' });
+  }
+});
+
+// Live USD reference exchange rates (cached server-side; falls back cleanly to PostgreSQL)
+app.get('/api/exchange-rates/usd', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const user = req.authUser!;
+    const forceRefresh = req.query.refresh === '1';
+    const [live, persisted] = await Promise.all([
+      getLiveUsdRates(forceRefresh),
+      listEffectiveRates(user.id),
+    ]);
+
+    const enabledCurrencies = await db
+      .select({ code: currencies.code })
+      .from(currencies)
+      .where(eq(currencies.isEnabled, true));
+    const allowedCodes = new Set(enabledCurrencies.map((c) => c.code));
+
+    const filteredLive: Record<string, string> | null = live
+      ? Object.fromEntries(
+          Object.entries(live.rates).filter(([code]) => allowedCodes.has(code)),
+        )
+      : null;
+
+    res.json({
+      baseCurrency: 'USD',
+      preferredCurrency: user.preferredCurrency,
+      isLive: Boolean(live),
+      source: live?.source ?? 'CrewLife Reference Rate (Updateable)',
+      updatedAt: live?.updatedAt ?? new Date().toISOString(),
+      liveRates: filteredLive,
+      persistedRates: persisted,
+    });
+  } catch (error) {
+    console.error('Fetch USD rates error:', error);
+    res.status(500).json({ error: 'Unable to load exchange rates.' });
   }
 });
 

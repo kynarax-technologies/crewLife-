@@ -22,6 +22,7 @@ import {
 import { auth, authFetch, logOut } from './lib/firebase';
 import type { NavSection, WorkspacePayload } from './types/crewlife';
 import { CrewLifeMark } from './components/ui/CrewLifeMark';
+import { CurrencyRateBar } from './components/ui/CurrencyRateBar';
 import { WorkspaceSkeleton } from './components/ui/FeedbackStates';
 import { Modal } from './components/ui/Modal';
 import { AuthGate } from './components/AuthGate';
@@ -262,34 +263,41 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 cl-glass border-b border-[#342A4D]/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 cl-glass border-b border-[#342A4D]/80 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35]"
+              className="lg:hidden p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0A1D]/65 border border-[#342A4D] text-xs text-[#B9B1C9] hover:border-[#6E5F92] min-w-[210px] cursor-pointer"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0A1D]/65 border border-[#342A4D] text-xs text-[#B9B1C9] hover:border-[#6E5F92] min-w-[175px] lg:min-w-[210px] cursor-pointer shrink-0"
             >
               <Search className="w-3.5 h-3.5" />
               <span>Search records…</span>
             </button>
+            <CurrencyRateBar
+              workspace={workspace}
+              onRefreshWorkspace={refreshWorkspace}
+              onOpenSettings={() => setSection('settings')}
+              onNotify={notify}
+            />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSection('ai')}
-              className="cl-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="CrewLife AI"
+              className="cl-btn-secondary px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MessageSquareText className="w-3.5 h-3.5 text-[#9A60EC]" />
-              CrewLife AI
+              <span className="hidden sm:inline">CrewLife AI</span>
             </button>
 
             <div className="relative">

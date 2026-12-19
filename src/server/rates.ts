@@ -138,3 +138,84 @@ export async function listEffectiveRates(userId: number) {
     .where(or(eq(exchangeRates.userId, userId), isNull(exchangeRates.userId)))
     .orderBy(desc(exchangeRates.effectiveAt));
 }
+
+export interface LiveUsdRatesResult {
+  rates: Record<string, string>; // 1 USD = X <CODE> as 8-decimal strings
+  updatedAt: string;
+  source: string;
+}
+
+const LIVE_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const LIVE_REFRESH_COOLDOWN_MS = 60 * 1000; // 1 minute minimum between upstream calls
+let liveCache: { data: LiveUsdRatesResult; fetchedAt: number } | null = null;
+
+/**
+ * Fetches public USD reference exchange rates from open.er-api.com (no API key required).
+ * Uses a 1-hour in-memory cache and 4-second timeout; returns null on failure so callers
+ * fall back cleanly to persisted PostgreSQL exchange rates.
+ */
+export async function getLiveUsdRates(forceRefresh = false): Promise<LiveUsdRatesResult | null> {
+  const now = Date.now();
+  if (liveCache) {
+    const ageMs = now - liveCache.fetchedAt;
+    if (!forceRefresh && ageMs < LIVE_CACHE_TTL_MS) {
+      return liveCache.data;
+    }
+    if (forceRefresh && ageMs < LIVE_REFRESH_COOLDOWN_MS) {
+      return liveCache.data;
+    }
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD', {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return liveCache?.data ?? null;
+
+    const json = (await res.json()) as {
+      result?: string;
+      time_last_update_utc?: string;
+      rates?: Record<string, unknown>;
+    };
+
+    if (json.result !== 'success' || !json.rates || typeof json.rates !== 'object') {
+      return liveCache?.data ?? null;
+    }
+
+    const normalized: Record<string, string> = {};
+    for (const [rawCode, rawVal] of Object.entries(json.rates)) {
+      const code = rawCode.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(code)) continue;
+      if (typeof rawVal !== 'number' || !Number.isFinite(rawVal) || rawVal <= 0) continue;
+      normalized[code] = fromRateBigInt(parseScaled(rawVal, 8));
+    }
+
+    if (!normalized['USD']) {
+      normalized['USD'] = '1.00000000';
+    }
+
+    let updatedAt = new Date().toISOString();
+    if (typeof json.time_last_update_utc === 'string') {
+      const parsedDate = new Date(json.time_last_update_utc);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        updatedAt = parsedDate.toISOString();
+      }
+    }
+
+    const data: LiveUsdRatesResult = {
+      rates: normalized,
+      updatedAt,
+      source: 'Live FX (open.er-api.com)',
+    };
+    liveCache = { data, fetchedAt: now };
+    return data;
+  } catch {
+    return liveCache?.data ?? null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
