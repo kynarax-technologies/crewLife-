@@ -1,0 +1,6 @@
+{
+  "name": "CrewLife",
+  "description": "Personal finance, multi-currency expenses, budgets, savings goals, travel planning, and life-commitment management platform for aviation professionals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

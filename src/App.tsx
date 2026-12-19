@@ -1,0 +1,629 @@
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import {
+  ArrowUpRight,
+  Bell,
+  CalendarDays,
+  FileBarChart2,
+  LayoutDashboard,
+  Lightbulb,
+  LogOut,
+  Menu,
+  MessageSquareText,
+  PiggyBank,
+  Plane,
+  PieChart,
+  Search,
+  Settings,
+  ShieldCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { auth, authFetch, logOut } from './lib/firebase';
+import type { NavSection, WorkspacePayload } from './types/crewlife';
+import { CrewLifeMark } from './components/ui/CrewLifeMark';
+import { WorkspaceSkeleton } from './components/ui/FeedbackStates';
+import { Modal } from './components/ui/Modal';
+import { AuthGate } from './components/AuthGate';
+import { OverviewView } from './components/views/OverviewView';
+import { ExpensesView } from './components/views/ExpensesView';
+import { IncomeView } from './components/views/IncomeView';
+import { BudgetsView } from './components/views/BudgetsView';
+import { SavingsView } from './components/views/SavingsView';
+import { TripsView } from './components/views/TripsView';
+import { CalendarView } from './components/views/CalendarView';
+import { InsightsView } from './components/views/InsightsView';
+import { AssistantView } from './components/views/AssistantView';
+import { ReportsView } from './components/views/ReportsView';
+import { SettingsView } from './components/views/SettingsView';
+import { AdminView } from './components/views/AdminView';
+import { formatMoneyDisplay, getCurrencyDecimals } from './lib/money';
+
+const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutDashboard }> = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'expenses', label: 'Expenses', icon: Wallet },
+  { id: 'income', label: 'Income', icon: ArrowUpRight },
+  { id: 'budgets', label: 'Budgets', icon: PieChart },
+  { id: 'savings', label: 'Savings Goals', icon: PiggyBank },
+  { id: 'trips', label: 'Trips & Travel', icon: Plane },
+  { id: 'calendar', label: 'Calendar & Commitments', icon: CalendarDays },
+  { id: 'insights', label: 'Financial Insights', icon: Lightbulb },
+  { id: 'ai', label: 'AI Assistant', icon: MessageSquareText },
+  { id: 'reports', label: 'Reports', icon: FileBarChart2 },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export default function App() {
+  const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
+  const [loadingWs, setLoadingWs] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [section, setSection] = useState<NavSection>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+
+  // Quick modals from dashboard
+  const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
+  const [quickIncomeOpen, setQuickIncomeOpen] = useState(false);
+  const [qeTitle, setQeTitle] = useState('');
+  const [qeAmount, setQeAmount] = useState('');
+  const [qeCurrency, setQeCurrency] = useState('QAR');
+  const [qeCategory, setQeCategory] = useState('Food and Dining');
+  const [qeDate, setQeDate] = useState('');
+  const [qiTitle, setQiTitle] = useState('');
+  const [qiAmount, setQiAmount] = useState('');
+  const [qiCurrency, setQiCurrency] = useState('QAR');
+  const [qiCategory, setQiCategory] = useState('Basic salary');
+  const [qiStatus, setQiStatus] = useState<'received' | 'expected'>('received');
+  const [qiDate, setQiDate] = useState('');
+  const [modalBusy, setModalBusy] = useState(false);
+
+  const notify = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ msg, type });
+    window.setTimeout(() => {
+      setToast((curr) => (curr?.msg === msg ? null : curr));
+    }, 3400);
+  }, []);
+
+  const refreshWorkspace = useCallback(async () => {
+    setLoadingWs(true);
+    try {
+      const res = await authFetch('/api/bootstrap');
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to load your workspace.');
+      }
+      setWorkspace(data);
+      setQeCurrency(data.user.preferredCurrency);
+      setQiCurrency(data.user.preferredCurrency);
+      setQeDate(data.todayIso);
+      setQiDate(data.todayIso);
+      setAuthError(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to load workspace.';
+      setAuthError(msg);
+      if (msg.includes('Invalid or expired') || msg.includes('suspended')) {
+        setWorkspace(null);
+      }
+    } finally {
+      setLoadingWs(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setFbUser(user);
+      setAuthReady(true);
+      if (!user) {
+        setWorkspace(null);
+        setSection('overview');
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (fbUser) {
+      refreshWorkspace();
+    }
+  }, [fbUser, refreshWorkspace]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  if (!authReady) {
+    return <WorkspaceSkeleton />;
+  }
+
+  if (!fbUser || (!workspace && !loadingWs)) {
+    return <AuthGate errorMessage={authError} />;
+  }
+
+  if (!workspace) {
+    return <WorkspaceSkeleton />;
+  }
+
+  const unreadCount = workspace.notifications.filter((n) => !n.isRead).length;
+  const navItems =
+    workspace.user.role === 'admin'
+      ? [...NAV_ITEMS, { id: 'admin' as NavSection, label: 'Admin Console', icon: ShieldCheck }]
+      : NAV_ITEMS;
+
+  const q = searchQuery.trim().toLowerCase();
+  const matchedExpenses = q
+    ? workspace.expenses
+        .filter((e) => `${e.title} ${e.categoryName} ${e.merchant}`.toLowerCase().includes(q))
+        .slice(0, 5)
+    : [];
+  const matchedTrips = q
+    ? workspace.trips
+        .filter((t) => `${t.name} ${t.destination}`.toLowerCase().includes(q))
+        .slice(0, 4)
+    : [];
+
+  return (
+    <div className="min-h-screen flex bg-[#0E0A1D] text-[#F5F1FC]">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 cl-glass border-r border-[#342A4D] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="px-5 py-5 flex items-center justify-between border-b border-[#342A4D]/70">
+          <button
+            type="button"
+            onClick={() => {
+              setSection('overview');
+              setSidebarOpen(false);
+            }}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <CrewLifeMark size={28} />
+            <span className="font-display text-lg font-bold text-[#F5F1FC]">CrewLife</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+            className="lg:hidden p-1.5 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC]"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSection(item.id);
+                  setSidebarOpen(false);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer ${
+                  active
+                    ? 'bg-[#27154F] text-[#F5F1FC] border border-[#9A60EC]/45'
+                    : 'text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35]/70 border border-transparent'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#9A60EC]' : ''}`} />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-[#342A4D]/70 space-y-2.5">
+          <div className="text-xs">
+            <p className="font-medium text-[#F5F1FC] truncate">{workspace.user.fullName || 'Crew Member'}</p>
+            <p className="text-[#B9B1C9] truncate capitalize">
+              {workspace.user.role} · {workspace.user.preferredCurrency}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => logOut()}
+            className="w-full cl-btn-secondary px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-20 cl-glass border-b border-[#342A4D]/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+              className="lg:hidden p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35]"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0A1D]/65 border border-[#342A4D] text-xs text-[#B9B1C9] hover:border-[#6E5F92] min-w-[210px] cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Search records…</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSection('ai')}
+              className="cl-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <MessageSquareText className="w-3.5 h-3.5 text-[#9A60EC]" />
+              CrewLife AI
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Notifications"
+                onClick={() => setNotifOpen((o) => !o)}
+                className="relative p-2 rounded-xl text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F9D8A1]" />
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 cl-glass-elevated rounded-2xl p-4 shadow-2xl z-50 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-[#F5F1FC]">Notifications</span>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await authFetch('/api/notifications/read-all', { method: 'POST' });
+                          await refreshWorkspace();
+                        }}
+                        className="text-xs text-[#9A60EC] hover:text-[#F5F1FC] cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {workspace.notifications.length === 0 ? (
+                    <p className="text-xs text-[#B9B1C9] py-4 text-center">You are all caught up.</p>
+                  ) : (
+                    <div className="max-h-72 overflow-y-auto divide-y divide-[#342A4D]/60">
+                      {workspace.notifications.slice(0, 12).map((n) => (
+                        <div key={n.id} className="py-2.5 text-xs">
+                          <p className={n.isRead ? 'text-[#B9B1C9] font-medium' : 'text-[#F5F1FC] font-semibold'}>
+                            {n.title}
+                          </p>
+                          <p className="mt-0.5 text-[#B9B1C9]">{n.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSection('settings')}
+              aria-label="Profile and settings"
+              className="p-2 rounded-xl text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {!isOnline && (
+          <div className="bg-[#F2B95D]/15 border-b border-[#F2B95D]/40 px-6 py-2 text-xs text-[#F9D8A1]">
+            You appear to be offline. Changes will resume once your connection returns.
+          </div>
+        )}
+
+        {/* Active View Content */}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {section === 'overview' && (
+            <OverviewView
+              workspace={workspace}
+              onNavigate={setSection}
+              onOpenQuickExpense={() => setQuickExpenseOpen(true)}
+              onOpenQuickIncome={() => setQuickIncomeOpen(true)}
+            />
+          )}
+          {section === 'expenses' && (
+            <ExpensesView
+              workspace={workspace}
+              onRefresh={refreshWorkspace}
+              onNotify={notify}
+              onNavigate={setSection}
+            />
+          )}
+          {section === 'income' && (
+            <IncomeView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'budgets' && (
+            <BudgetsView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'savings' && (
+            <SavingsView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'trips' && (
+            <TripsView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'calendar' && (
+            <CalendarView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'insights' && <InsightsView workspace={workspace} onNavigate={setSection} />}
+          {section === 'ai' && (
+            <AssistantView
+              workspace={workspace}
+              onRefreshWorkspace={refreshWorkspace}
+              onNotify={notify}
+            />
+          )}
+          {section === 'reports' && <ReportsView workspace={workspace} />}
+          {section === 'settings' && (
+            <SettingsView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+          )}
+          {section === 'admin' && workspace.user.role === 'admin' && (
+            <AdminView onNotify={notify} />
+          )}
+        </main>
+      </div>
+
+      {/* Global Search Modal */}
+      <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search CrewLife" maxWidth="max-w-lg">
+        <input
+          autoFocus
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search expenses, merchants, or trips…"
+          className="cl-input w-full px-3.5 py-2.5 text-sm"
+        />
+        <div className="mt-4 space-y-3 text-xs">
+          {!q && <p className="text-[#B9B1C9]">Start typing to jump straight to matching records.</p>}
+          {q && matchedExpenses.length === 0 && matchedTrips.length === 0 && (
+            <p className="text-[#B9B1C9]">No matching expenses or trips found.</p>
+          )}
+          {matchedExpenses.length > 0 && (
+            <div>
+              <p className="text-[#B9B1C9] font-medium mb-1.5">Expenses</p>
+              <div className="space-y-1">
+                {matchedExpenses.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => {
+                      setSection('expenses');
+                      setSearchOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#211A35] hover:bg-[#342A4D] text-left cursor-pointer"
+                  >
+                    <span className="text-[#F5F1FC] truncate">{e.title} · {e.expenseDate}</span>
+                    <span className="font-mono-num text-[#F9D8A1] shrink-0 ml-2">
+                      {formatMoneyDisplay(e.amountHome, e.homeCurrency, getCurrencyDecimals(e.homeCurrency))}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {matchedTrips.length > 0 && (
+            <div>
+              <p className="text-[#B9B1C9] font-medium mb-1.5">Trips</p>
+              <div className="space-y-1">
+                {matchedTrips.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setSection('trips');
+                      setSearchOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#211A35] hover:bg-[#342A4D] text-left cursor-pointer"
+                  >
+                    <span className="text-[#F5F1FC] truncate">{t.name}</span>
+                    <span className="text-[#B9B1C9]">{t.destination}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
+
+      {/* Quick Expense Modal */}
+      <Modal open={quickExpenseOpen} onClose={() => setQuickExpenseOpen(false)} title="Quick add expense">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setModalBusy(true);
+            try {
+              const res = await authFetch('/api/expenses', {
+                method: 'POST',
+                body: JSON.stringify({
+                  title: qeTitle.trim(),
+                  amount: qeAmount.trim(),
+                  currency: qeCurrency,
+                  categoryName: qeCategory,
+                  expenseDate: qeDate,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || 'Could not save expense.');
+              setQeTitle('');
+              setQeAmount('');
+              setQuickExpenseOpen(false);
+              await refreshWorkspace();
+              notify('Expense saved.');
+            } catch (err) {
+              notify(err instanceof Error ? err.message : 'Save failed.', 'error');
+            } finally {
+              setModalBusy(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <input value={qeTitle} onChange={(e) => setQeTitle(e.target.value)} placeholder="Airport coffee" className="cl-input w-full px-3 py-2 text-sm" required />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <input type="number" step="0.01" min="0.01" value={qeAmount} onChange={(e) => setQeAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
+            </div>
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <select value={qeCurrency} onChange={(e) => setQeCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
+                {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+              <select value={qeCategory} onChange={(e) => setQeCategory(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
+                {workspace.expenseCategories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+              <input type="date" value={qeDate} onChange={(e) => setQeDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => setQuickExpenseOpen(false)} className="cl-btn-secondary px-4 py-2 text-sm">Cancel</button>
+            <button type="submit" disabled={modalBusy} className="cl-btn-primary px-4 py-2 text-sm cursor-pointer">Save expense</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Quick Income Modal */}
+      <Modal open={quickIncomeOpen} onClose={() => setQuickIncomeOpen(false)} title="Quick add income">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setModalBusy(true);
+            try {
+              const res = await authFetch('/api/income', {
+                method: 'POST',
+                body: JSON.stringify({
+                  title: qiTitle.trim(),
+                  amount: qiAmount.trim(),
+                  currency: qiCurrency,
+                  categoryName: qiCategory,
+                  status: qiStatus,
+                  incomeDate: qiDate,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || 'Could not save income.');
+              setQiTitle('');
+              setQiAmount('');
+              setQuickIncomeOpen(false);
+              await refreshWorkspace();
+              notify('Income recorded.');
+            } catch (err) {
+              notify(err instanceof Error ? err.message : 'Save failed.', 'error');
+            } finally {
+              setModalBusy(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <input value={qiTitle} onChange={(e) => setQiTitle(e.target.value)} placeholder="Monthly basic salary" className="cl-input w-full px-3 py-2 text-sm" required />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <input type="number" step="0.01" min="0.01" value={qiAmount} onChange={(e) => setQiAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
+            </div>
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <select value={qiCurrency} onChange={(e) => setQiCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
+                {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Component</label>
+              <select value={qiCategory} onChange={(e) => setQiCategory(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
+                {workspace.incomeCategories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Status</label>
+              <select value={qiStatus} onChange={(e) => setQiStatus(e.target.value as 'received' | 'expected')} className="cl-input w-full px-3 py-2 text-sm">
+                <option value="received">Received</option>
+                <option value="expected">Expected</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+              <input type="date" value={qiDate} onChange={(e) => setQiDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => setQuickIncomeOpen(false)} className="cl-btn-secondary px-4 py-2 text-sm">Cancel</button>
+            <button type="submit" disabled={modalBusy} className="cl-btn-primary px-4 py-2 text-sm cursor-pointer">Save income</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Non-intrusive toast */}
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl border ${
+            toast.type === 'error'
+              ? 'bg-[#211A35] border-[#F07183]/60 text-[#F07183]'
+              : 'bg-[#211A35] border-[#42C99A]/60 text-[#42C99A]'
+          }`}
+        >
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}

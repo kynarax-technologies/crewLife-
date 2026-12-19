@@ -1,0 +1,208 @@
+import type { Request, Response, NextFunction } from 'express';
+import { eq, sql } from 'drizzle-orm';
+import { adminAuth } from '../lib/firebase-admin.ts';
+import { db } from '../db/index.ts';
+import { auditLogs, roles, users } from '../db/schema.ts';
+import { ensureSeeded } from '../db/seed.ts';
+
+export interface AuthenticatedUser {
+  id: number;
+  uid: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'user';
+  status: string;
+  country: string;
+  preferredCurrency: string;
+  timezone: string;
+  aviationProfession: string;
+  airline: string;
+  notificationPrefs: {
+    billReminders: boolean;
+    budgetThresholds: boolean;
+    savingsReminders: boolean;
+    tripReminders: boolean;
+    personalEvents: boolean;
+    announcements: boolean;
+  };
+  createdAt: Date;
+}
+
+export interface AuthRequest extends Request {
+  authUser?: AuthenticatedUser;
+}
+
+const INITIAL_ADMIN_EMAIL = (process.env['INITIAL_ADMIN_EMAIL'] || 'kynaraxtech@gmail.com')
+  .trim()
+  .toLowerCase();
+
+async function resolveOrCreateDbUser(
+  uid: string,
+  email: string,
+  displayName: string,
+): Promise<AuthenticatedUser> {
+  await ensureSeeded();
+
+  const existing = await db
+    .select({
+      id: users.id,
+      uid: users.uid,
+      email: users.email,
+      fullName: users.fullName,
+      roleName: roles.name,
+      status: users.status,
+      country: users.country,
+      preferredCurrency: users.preferredCurrency,
+      timezone: users.timezone,
+      aviationProfession: users.aviationProfession,
+      airline: users.airline,
+      notificationPrefs: users.notificationPrefs,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.id))
+    .where(eq(users.uid, uid))
+    .limit(1);
+
+  if (existing[0]) {
+    const row = existing[0];
+    // Refresh lastActiveAt asynchronously without blocking
+    db.update(users)
+      .set({ lastActiveAt: new Date(), email: email || row.email })
+      .where(eq(users.id, row.id))
+      .catch((err) => console.error('Failed to update lastActiveAt:', err));
+
+    return {
+      id: row.id,
+      uid: row.uid,
+      email: email || row.email,
+      fullName: row.fullName,
+      role: row.roleName === 'admin' ? 'admin' : 'user',
+      status: row.status,
+      country: row.country,
+      preferredCurrency: row.preferredCurrency,
+      timezone: row.timezone,
+      aviationProfession: row.aviationProfession,
+      airline: row.airline,
+      notificationPrefs: row.notificationPrefs,
+      createdAt: row.createdAt,
+    };
+  }
+
+  // Assign role for new registration: admin if matches INITIAL_ADMIN_EMAIL or if zero users exist yet
+  const roleRows = await db.select().from(roles);
+  const adminRole = roleRows.find((r) => r.name === 'admin');
+  const userRole = roleRows.find((r) => r.name === 'user');
+  if (!adminRole || !userRole) {
+    throw new Error('System roles are not initialized.');
+  }
+
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(users);
+
+  const shouldBeAdmin =
+    email.trim().toLowerCase() === INITIAL_ADMIN_EMAIL || Number(count) === 0;
+  const assignedRole = shouldBeAdmin ? adminRole : userRole;
+
+  const inserted = await db
+    .insert(users)
+    .values({
+      uid,
+      email,
+      fullName: displayName || email.split('@')[0] || 'Crew Member',
+      roleId: assignedRole.id,
+      status: 'active',
+    })
+    .onConflictDoUpdate({
+      target: users.uid,
+      set: { email, lastActiveAt: new Date() },
+    })
+    .returning();
+
+  const created = inserted[0];
+
+  await db
+    .insert(auditLogs)
+    .values({
+      actorUserId: created.id,
+      actorEmail: created.email,
+      action: 'user.registered',
+      targetType: 'user',
+      targetId: String(created.id),
+      details: `Account created with role ${assignedRole.name}.`,
+    })
+    .catch((err) => console.error('Failed to write registration audit log:', err));
+
+  return {
+    id: created.id,
+    uid: created.uid,
+    email: created.email,
+    fullName: created.fullName,
+    role: assignedRole.name === 'admin' ? 'admin' : 'user',
+    status: created.status,
+    country: created.country,
+    preferredCurrency: created.preferredCurrency,
+    timezone: created.timezone,
+    aviationProfession: created.aviationProfession,
+    airline: created.airline,
+    notificationPrefs: created.notificationPrefs,
+    createdAt: created.createdAt,
+  };
+}
+
+export const requireAuth = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ error: 'Authentication required. Please sign in.' });
+    return;
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    res.status(401).json({ error: 'Authentication token is missing.' });
+    return;
+  }
+
+  try {
+    const decoded = await adminAuth.verifyIdToken(token);
+    const dbUser = await resolveOrCreateDbUser(
+      decoded.uid,
+      decoded.email ?? '',
+      typeof decoded.name === 'string' ? decoded.name : '',
+    );
+
+    if (dbUser.status !== 'active') {
+      res.status(403).json({
+        error: `This account is currently ${dbUser.status}. Please contact an administrator.`,
+      });
+      return;
+    }
+
+    req.authUser = dbUser;
+    next();
+  } catch (error) {
+    console.error('Authentication check failed:', error);
+    res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' });
+  }
+};
+
+export const requireAdmin = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+): void => {
+  if (!req.authUser) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  if (req.authUser.role !== 'admin') {
+    res.status(403).json({ error: 'Administrator access required.' });
+    return;
+  }
+  next();
+};
