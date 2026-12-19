@@ -1,5 +1,17 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -7,7 +19,41 @@ export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const signInWithGoogle = () => signInWithPopup(auth, googleAuthProvider);
+export async function signInWithGoogle(rememberMe = true) {
+  await setAuthPersistence(rememberMe);
+  return signInWithPopup(auth, googleAuthProvider);
+}
+
+export async function setAuthPersistence(rememberMe: boolean) {
+  await setPersistence(
+    auth,
+    rememberMe ? browserLocalPersistence : browserSessionPersistence,
+  );
+}
+
+export async function signInWithEmail(email: string, password: string, rememberMe = true) {
+  await setAuthPersistence(rememberMe);
+  return signInWithEmailAndPassword(auth, email.trim(), password);
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  fullName?: string,
+  rememberMe = true,
+) {
+  await setAuthPersistence(rememberMe);
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  if (fullName?.trim()) {
+    await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => {});
+  }
+  return cred;
+}
+
+export async function resetPasswordEmail(email: string) {
+  return sendPasswordResetEmail(auth, email.trim());
+}
+
 export const logOut = () => signOut(auth);
 
 export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
