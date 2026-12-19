@@ -139,8 +139,8 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Income</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Income</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Track salary, flying hours, per diem, allowances, and reimbursements—received versus expected.
           </p>
         </div>
@@ -157,14 +157,14 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
       {/* Received vs Expected summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Received ({workspace.currentMonth})</p>
-          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-[#42C99A]">
+          <p className="text-xs text-cl-muted">Received ({workspace.currentMonth})</p>
+          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-cl-success">
             {formatMoneyDisplay(receivedTotal, home, dec)}
           </p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Expected ({workspace.currentMonth})</p>
-          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-[#F9D8A1]">
+          <p className="text-xs text-cl-muted">Expected ({workspace.currentMonth})</p>
+          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-cl-gold">
             {formatMoneyDisplay(expectedTotal, home, dec)}
           </p>
         </div>
@@ -172,10 +172,10 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
 
       {/* Add Income Form */}
       <form onSubmit={handleCreate} className="cl-glass rounded-2xl p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-[#F5F1FC]">Record income</h2>
+        <h2 className="text-sm font-semibold text-cl-text">Record income</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div className="lg:col-span-2">
-            <label htmlFor="inc-title" className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label htmlFor="inc-title" className="block text-xs text-cl-muted mb-1">Title</label>
             <input
               id="inc-title"
               value={title}
@@ -186,7 +186,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             />
           </div>
           <div>
-            <label htmlFor="inc-amount" className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+            <label htmlFor="inc-amount" className="block text-xs text-cl-muted mb-1">Amount</label>
             <input
               id="inc-amount"
               type="number"
@@ -200,7 +200,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             />
           </div>
           <div>
-            <label htmlFor="inc-currency" className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+            <label htmlFor="inc-currency" className="block text-xs text-cl-muted mb-1">Currency</label>
             <select
               id="inc-currency"
               value={currency}
@@ -213,7 +213,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             </select>
           </div>
           <div>
-            <label htmlFor="inc-cat" className="block text-xs text-[#B9B1C9] mb-1">Component</label>
+            <label htmlFor="inc-cat" className="block text-xs text-cl-muted mb-1">Component</label>
             <select
               id="inc-cat"
               value={categoryName}
@@ -226,7 +226,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             </select>
           </div>
           <div>
-            <label htmlFor="inc-status" className="block text-xs text-[#B9B1C9] mb-1">Status</label>
+            <label htmlFor="inc-status" className="block text-xs text-cl-muted mb-1">Status</label>
             <select
               id="inc-status"
               value={status}
@@ -240,7 +240,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label htmlFor="inc-date" className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+            <label htmlFor="inc-date" className="block text-xs text-cl-muted mb-1">Date</label>
             <input
               id="inc-date"
               type="date"
@@ -251,7 +251,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             />
           </div>
           <div>
-            <label htmlFor="inc-source" className="block text-xs text-[#B9B1C9] mb-1">Source (optional)</label>
+            <label htmlFor="inc-source" className="block text-xs text-cl-muted mb-1">Source (optional)</label>
             <input
               id="inc-source"
               value={source}
@@ -261,7 +261,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             />
           </div>
           <div>
-            <label htmlFor="inc-notes" className="block text-xs text-[#B9B1C9] mb-1">Notes (optional)</label>
+            <label htmlFor="inc-notes" className="block text-xs text-cl-muted mb-1">Notes (optional)</label>
             <input
               id="inc-notes"
               value={notes}
@@ -280,7 +280,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
       </form>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-[#171226] border border-[#342A4D] rounded-xl w-fit">
+      <div className="flex items-center gap-1 p-1 bg-cl-surface border border-cl-border rounded-xl w-fit">
         {(['all', 'received', 'expected'] as const).map((tab) => (
           <button
             key={tab}
@@ -288,8 +288,8 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             onClick={() => setStatusFilter(tab)}
             className={`px-3.5 py-1.5 text-xs font-medium rounded-lg capitalize cursor-pointer ${
               statusFilter === tab
-                ? 'bg-[#211A35] text-[#F5F1FC]'
-                : 'text-[#B9B1C9] hover:text-[#F5F1FC]'
+                ? 'bg-cl-elevated text-cl-text'
+                : 'text-cl-muted hover:text-cl-text'
             }`}
           >
             {tab}
@@ -311,7 +311,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-[#B9B1C9] border-b border-[#342A4D]">
+                <tr className="text-left text-xs text-cl-muted border-b border-cl-border">
                   <th className="py-3 px-5 font-medium">Entry</th>
                   <th className="py-3 px-4 font-medium">Component</th>
                   <th className="py-3 px-4 font-medium">Status</th>
@@ -320,24 +320,24 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
                   <th className="py-3 px-5 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#342A4D]/60">
+              <tbody className="divide-y divide-cl-border/60">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#211A35]/60">
+                  <tr key={item.id} className="hover:bg-cl-elevated/60">
                     <td className="py-3 px-5">
-                      <p className="font-medium text-[#F5F1FC]">{item.title}</p>
-                      <p className="text-xs text-[#B9B1C9]">{item.source || '—'}</p>
+                      <p className="font-medium text-cl-text">{item.title}</p>
+                      <p className="text-xs text-cl-muted">{item.source || '—'}</p>
                     </td>
-                    <td className="py-3 px-4 text-[#B9B1C9]">{item.categoryName}</td>
+                    <td className="py-3 px-4 text-cl-muted">{item.categoryName}</td>
                     <td className="py-3 px-4 text-xs font-medium capitalize">
-                      <span className={item.status === 'received' ? 'text-[#42C99A]' : 'text-[#F9D8A1]'}>
+                      <span className={item.status === 'received' ? 'text-cl-success' : 'text-cl-gold'}>
                         {item.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono-num text-xs text-[#B9B1C9] whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono-num text-xs text-cl-muted whitespace-nowrap">
                       {item.incomeDate}
                     </td>
                     <td className="py-3 px-4 text-right font-mono-num whitespace-nowrap">
-                      <span className="text-[#F5F1FC] font-medium">
+                      <span className="text-cl-text font-medium">
                         {formatMoneyDisplay(item.amountHome, item.homeCurrency, getCurrencyDecimals(item.homeCurrency))}
                       </span>
                     </td>
@@ -347,7 +347,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
                           type="button"
                           onClick={() => setEditing({ ...item })}
                           aria-label={`Edit ${item.title}`}
-                          className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#342A4D]/60 cursor-pointer"
+                          className="p-2 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-border/60 cursor-pointer"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -355,7 +355,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
                           type="button"
                           onClick={() => setDeleting(item)}
                           aria-label={`Delete ${item.title}`}
-                          className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                          className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -373,7 +373,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
         {editing && (
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+              <label className="block text-xs text-cl-muted mb-1">Title</label>
               <input
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
@@ -383,7 +383,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+                <label className="block text-xs text-cl-muted mb-1">Amount</label>
                 <input
                   type="number"
                   step="0.01"
@@ -394,7 +394,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Status</label>
+                <label className="block text-xs text-cl-muted mb-1">Status</label>
                 <select
                   value={editing.status}
                   onChange={(e) => setEditing({ ...editing, status: e.target.value as 'received' | 'expected' })}
@@ -407,7 +407,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Component</label>
+                <label className="block text-xs text-cl-muted mb-1">Component</label>
                 <select
                   value={editing.categoryName}
                   onChange={(e) => setEditing({ ...editing, categoryName: e.target.value })}
@@ -419,7 +419,7 @@ export function IncomeView({ workspace, onRefresh, onNotify }: IncomeViewProps) 
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+                <label className="block text-xs text-cl-muted mb-1">Date</label>
                 <input
                   type="date"
                   value={editing.incomeDate}

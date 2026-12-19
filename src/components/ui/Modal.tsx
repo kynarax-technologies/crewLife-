@@ -31,7 +31,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070411]/75 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--cl-modal-backdrop)] backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -40,18 +40,18 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto cl-glass-elevated rounded-2xl p-6 shadow-2xl shadow-black/50`}
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto cl-glass-elevated rounded-2xl p-6 shadow-2xl`}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#342A4D]">
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-cl-border">
           <div>
-            <h2 className="text-lg font-semibold text-[#F5F1FC]">{title}</h2>
-            {subtitle && <p className="mt-1 text-sm text-[#B9B1C9]">{subtitle}</p>}
+            <h2 className="text-lg font-semibold text-cl-text">{title}</h2>
+            {subtitle && <p className="mt-1 text-sm text-cl-muted">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#342A4D]/50 shrink-0"
+            className="p-2 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-border/50 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -85,13 +85,13 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Modal open={open} onClose={onClose} title={title} maxWidth="max-w-md">
-      <p className="text-sm text-[#B9B1C9] leading-relaxed">{message}</p>
+      <p className="text-sm text-cl-muted leading-relaxed">{message}</p>
       <div className="mt-6 flex items-center justify-end gap-3">
         <button
           type="button"
           onClick={onClose}
           disabled={loading}
-          className="cl-btn-secondary px-4 py-2 text-sm"
+          className="cl-btn-secondary px-4 py-2 text-sm cursor-pointer"
         >
           Cancel
         </button>
@@ -99,9 +99,9 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={loading}
-          className={`px-4 py-2 text-sm font-semibold rounded-[0.625rem] transition-colors ${
+          className={`px-4 py-2 text-sm font-semibold rounded-[0.625rem] transition-colors cursor-pointer ${
             danger
-              ? 'bg-[#F07183] text-[#0E0A1D] hover:bg-[#f48797]'
+              ? 'bg-cl-error text-white hover:opacity-90'
               : 'cl-btn-primary'
           } disabled:opacity-50`}
         >

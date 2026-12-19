@@ -133,11 +133,11 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
       <div key={t.id} className="cl-glass rounded-2xl p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-[#F9D8A1]">
+            <p className="text-xs text-cl-gold">
               {t.destination} · {t.purpose}
             </p>
-            <h3 className="mt-0.5 text-lg font-semibold text-[#F5F1FC]">{t.name}</h3>
-            <p className="mt-0.5 text-xs text-[#B9B1C9]">
+            <h3 className="mt-0.5 text-lg font-semibold text-cl-text">{t.name}</h3>
+            <p className="mt-0.5 text-xs text-cl-muted">
               {t.departureDate} → {t.returnDate}
             </p>
           </div>
@@ -145,7 +145,7 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
             type="button"
             onClick={() => setDeleting(t)}
             aria-label={`Delete ${t.name}`}
-            className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+            className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -153,26 +153,26 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
 
         <div className="grid grid-cols-3 gap-3 text-xs pt-2">
           <div>
-            <p className="text-[#B9B1C9]">Estimated</p>
-            <p className="mt-0.5 font-mono-num text-sm font-medium text-[#F5F1FC]">
+            <p className="text-cl-muted">Estimated</p>
+            <p className="mt-0.5 font-mono-num text-sm font-medium text-cl-text">
               {formatMoneyDisplay(t.estimatedBudgetHome, home, dec)}
             </p>
           </div>
           <div>
-            <p className="text-[#B9B1C9]">Actual spent</p>
-            <p className="mt-0.5 font-mono-num text-sm font-medium text-[#F5F1FC]">
+            <p className="text-cl-muted">Actual spent</p>
+            <p className="mt-0.5 font-mono-num text-sm font-medium text-cl-text">
               {formatMoneyDisplay(t.actualSpentHome, home, dec)}
             </p>
           </div>
           <div>
-            <p className="text-[#B9B1C9]">Remaining</p>
-            <p className={`mt-0.5 font-mono-num text-sm font-medium ${over ? 'text-[#F07183]' : 'text-[#42C99A]'}`}>
+            <p className="text-cl-muted">Remaining</p>
+            <p className={`mt-0.5 font-mono-num text-sm font-medium ${over ? 'text-cl-error' : 'text-cl-success'}`}>
               {formatMoneyDisplay(remainingHome, home, dec)}
             </p>
           </div>
         </div>
 
-        <div className="h-2 rounded-full bg-[#0E0A1D] overflow-hidden">
+        <div className="h-2 rounded-full bg-cl-midnight overflow-hidden">
           <div
             className="h-full rounded-full"
             style={{ width: `${pct}%`, backgroundColor: over ? '#F07183' : '#9A60EC' }}
@@ -180,14 +180,14 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
         </div>
 
         {(t.accommodation || t.transport) && (
-          <div className="text-xs text-[#B9B1C9] space-y-1">
+          <div className="text-xs text-cl-muted space-y-1">
             {t.accommodation && <p>Stay: {t.accommodation}</p>}
             {t.transport && <p>Transport: {t.transport}</p>}
           </div>
         )}
 
-        <div className="pt-3 border-t border-[#342A4D]/70 flex items-center justify-between text-xs">
-          <span className="text-[#B9B1C9]">{t.expenseCount} linked {t.expenseCount === 1 ? 'expense' : 'expenses'}</span>
+        <div className="pt-3 border-t border-cl-border/70 flex items-center justify-between text-xs">
+          <span className="text-cl-muted">{t.expenseCount} linked {t.expenseCount === 1 ? 'expense' : 'expenses'}</span>
           <button
             type="button"
             onClick={() => {
@@ -207,8 +207,8 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Trips & Travel</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Trips & Travel</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Organise personal trips, link travel expenses, and compare estimated versus actual costs.
           </p>
         </div>
@@ -236,9 +236,9 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
       ) : (
         <div className="space-y-8">
           <section className="space-y-4">
-            <h2 className="text-base font-semibold text-[#F5F1FC]">Upcoming & active ({upcoming.length})</h2>
+            <h2 className="text-base font-semibold text-cl-text">Upcoming & active ({upcoming.length})</h2>
             {upcoming.length === 0 ? (
-              <p className="text-sm text-[#B9B1C9]">No upcoming trips scheduled.</p>
+              <p className="text-sm text-cl-muted">No upcoming trips scheduled.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{upcoming.map(renderTripCard)}</div>
             )}
@@ -246,7 +246,7 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
 
           {previous.length > 0 && (
             <section className="space-y-4">
-              <h2 className="text-base font-semibold text-[#B9B1C9]">Previous trips ({previous.length})</h2>
+              <h2 className="text-base font-semibold text-cl-muted">Previous trips ({previous.length})</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{previous.map(renderTripCard)}</div>
             </section>
           )}
@@ -258,52 +258,52 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
         <form onSubmit={handleCreateTrip} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Trip name</label>
+              <label className="block text-xs text-cl-muted mb-1">Trip name</label>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Istanbul Getaway" className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Destination</label>
+              <label className="block text-xs text-cl-muted mb-1">Destination</label>
               <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Istanbul, Turkey" className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Departure date</label>
+              <label className="block text-xs text-cl-muted mb-1">Departure date</label>
               <input type="date" value={departureDate} onChange={(e) => setDepartureDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Return date</label>
+              <label className="block text-xs text-cl-muted mb-1">Return date</label>
               <input type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Estimated budget</label>
+              <label className="block text-xs text-cl-muted mb-1">Estimated budget</label>
               <input type="number" step="0.01" min="0" value={estimatedBudget} onChange={(e) => setEstimatedBudget(e.target.value)} placeholder="3000" className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Purpose</label>
+              <label className="block text-xs text-cl-muted mb-1">Purpose</label>
               <input value={purpose} onChange={(e) => setPurpose(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Accommodation (optional)</label>
+              <label className="block text-xs text-cl-muted mb-1">Accommodation (optional)</label>
               <input value={accommodation} onChange={(e) => setAccommodation(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Transport (optional)</label>
+              <label className="block text-xs text-cl-muted mb-1">Transport (optional)</label>
               <input value={transport} onChange={(e) => setTransport(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Notes</label>
+            <label className="block text-xs text-cl-muted mb-1">Notes</label>
             <input value={notes} onChange={(e) => setNotes(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
           </div>
           <div className="flex justify-end gap-3 pt-2">
@@ -317,23 +317,23 @@ export function TripsView({ workspace, onRefresh, onNotify }: TripsViewProps) {
       <Modal open={!!expenseTrip} onClose={() => setExpenseTrip(null)} title={`Add expense · ${expenseTrip?.name ?? ''}`}>
         <form onSubmit={handleAddTripExpense} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Description</label>
+            <label className="block text-xs text-cl-muted mb-1">Description</label>
             <input value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="Airport transfer" className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Amount</label>
               <input type="number" step="0.01" min="0.01" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={expCurrency} onChange={(e) => setExpCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+            <label className="block text-xs text-cl-muted mb-1">Date</label>
             <input type="date" value={expDate} onChange={(e) => setExpDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="flex justify-end gap-3 pt-2">

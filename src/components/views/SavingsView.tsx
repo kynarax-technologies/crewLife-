@@ -123,8 +123,8 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Savings Goals</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Savings Goals</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Tracked savings recorded manually inside CrewLife—separate from verified external bank balances.
           </p>
         </div>
@@ -157,43 +157,43 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
               <div key={g.id} className="cl-glass rounded-2xl p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[#F9D8A1]">{g.goalType} · Target {g.targetDate}</p>
-                    <h2 className="mt-0.5 text-lg font-semibold text-[#F5F1FC]">{g.name}</h2>
+                    <p className="text-xs text-cl-gold">{g.goalType} · Target {g.targetDate}</p>
+                    <h2 className="mt-0.5 text-lg font-semibold text-cl-text">{g.name}</h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDeleting(g)}
                     aria-label={`Delete ${g.name}`}
-                    className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                    className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-mono-num text-2xl font-semibold text-[#F5F1FC]">
+                  <span className="font-mono-num text-2xl font-semibold text-cl-text">
                     {formatMoneyDisplay(g.currentAmount, g.currency, dec)}
                   </span>
-                  <span className="font-mono-num text-xs text-[#B9B1C9]">
+                  <span className="font-mono-num text-xs text-cl-muted">
                     of {formatMoneyDisplay(g.targetAmount, g.currency, dec)} ({g.metrics.progressPct}%)
                   </span>
                 </div>
 
-                <div className="h-2.5 rounded-full bg-[#0E0A1D] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-cl-midnight overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#42C99A] transition-all"
+                    className="h-full rounded-full bg-cl-success transition-all"
                     style={{ width: `${Math.min(100, g.metrics.progressPct)}%` }}
                   />
                 </div>
 
-                <div className="pt-2 border-t border-[#342A4D]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="text-[#B9B1C9]">
+                <div className="pt-2 border-t border-cl-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="text-cl-muted">
                     {g.metrics.isComplete ? (
-                      <span className="text-[#42C99A] font-medium">Goal reached</span>
+                      <span className="text-cl-success font-medium">Goal reached</span>
                     ) : (
                       <>
                         Required pace:{' '}
-                        <span className="font-mono-num text-[#F5F1FC]">
+                        <span className="font-mono-num text-cl-text">
                           {formatMoneyDisplay(g.metrics.requiredPerPeriod, g.currency, dec)}
                         </span>{' '}
                         /{g.contributionFrequency} ({g.metrics.daysLeft} days left)
@@ -221,7 +221,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
       <Modal open={goalModal} onClose={() => setGoalModal(false)} title="Create savings goal">
         <form onSubmit={handleCreateGoal} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Goal name</label>
+            <label className="block text-xs text-cl-muted mb-1">Goal name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -232,7 +232,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+              <label className="block text-xs text-cl-muted mb-1">Category</label>
               <select value={goalType} onChange={(e) => setGoalType(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {GOAL_TYPES.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -240,7 +240,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => (
                   <option key={c.code} value={c.code}>{c.code}</option>
@@ -250,7 +250,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Target amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Target amount</label>
               <input
                 type="number"
                 step="0.01"
@@ -262,7 +262,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
               />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Already saved</label>
+              <label className="block text-xs text-cl-muted mb-1">Already saved</label>
               <input
                 type="number"
                 step="0.01"
@@ -275,7 +275,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Target date</label>
+              <label className="block text-xs text-cl-muted mb-1">Target date</label>
               <input
                 type="date"
                 value={targetDate}
@@ -285,7 +285,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
               />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Contribution frequency</label>
+              <label className="block text-xs text-cl-muted mb-1">Contribution frequency</label>
               <select
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly')}
@@ -313,7 +313,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
         <form onSubmit={handleContribute} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Amount</label>
               <input
                 type="number"
                 step="0.01"
@@ -325,7 +325,7 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
               />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={cCurrency} onChange={(e) => setCCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => (
                   <option key={c.code} value={c.code}>{c.code}</option>
@@ -334,11 +334,11 @@ export function SavingsView({ workspace, onRefresh, onNotify }: SavingsViewProps
             </div>
           </div>
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+            <label className="block text-xs text-cl-muted mb-1">Date</label>
             <input type="date" value={cDate} onChange={(e) => setCDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Notes (optional)</label>
+            <label className="block text-xs text-cl-muted mb-1">Notes (optional)</label>
             <input value={cNotes} onChange={(e) => setCNotes(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
           </div>
           <div className="flex justify-end gap-3 pt-2">

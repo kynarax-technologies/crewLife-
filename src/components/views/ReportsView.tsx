@@ -57,14 +57,14 @@ export function ReportsView({ workspace }: ReportsViewProps) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Reports</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Reports</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Filter financial periods and download safe CSV summaries across all CrewLife modules.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <input type="month" aria-label="Report start month" value={fromMonth} onChange={(e) => setFromMonth(e.target.value)} className="cl-input px-3 py-2 text-xs" />
-          <span className="text-xs text-[#B9B1C9]">to</span>
+          <span className="text-xs text-cl-muted">to</span>
           <input type="month" aria-label="Report end month" value={toMonth} onChange={(e) => setToMonth(e.target.value)} className="cl-input px-3 py-2 text-xs" />
         </div>
       </div>
@@ -72,21 +72,21 @@ export function ReportsView({ workspace }: ReportsViewProps) {
       {/* Period Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Received income</p>
-          <p className="mt-1.5 font-mono-num text-xl font-semibold text-[#42C99A]">{fmt(totalIncReceived)}</p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">Pending expected: {fmt(totalIncExpected)}</p>
+          <p className="text-xs text-cl-muted">Received income</p>
+          <p className="mt-1.5 font-mono-num text-xl font-semibold text-cl-success">{fmt(totalIncReceived)}</p>
+          <p className="mt-1 text-xs text-cl-muted">Pending expected: {fmt(totalIncExpected)}</p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Total expenses</p>
-          <p className="mt-1.5 font-mono-num text-xl font-semibold text-[#F5F1FC]">{fmt(totalExp)}</p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">{expensesInRange.length} transactions</p>
+          <p className="text-xs text-cl-muted">Total expenses</p>
+          <p className="mt-1.5 font-mono-num text-xl font-semibold text-cl-text">{fmt(totalExp)}</p>
+          <p className="mt-1 text-xs text-cl-muted">{expensesInRange.length} transactions</p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Net actual cash flow</p>
-          <p className={`mt-1.5 font-mono-num text-xl font-semibold ${totalIncReceived - totalExp < 0 ? 'text-[#F07183]' : 'text-[#F5F1FC]'}`}>
+          <p className="text-xs text-cl-muted">Net actual cash flow</p>
+          <p className={`mt-1.5 font-mono-num text-xl font-semibold ${totalIncReceived - totalExp < 0 ? 'text-cl-error' : 'text-cl-text'}`}>
             {fmt(totalIncReceived - totalExp)}
           </p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">{fromMonth} → {toMonth}</p>
+          <p className="mt-1 text-xs text-cl-muted">{fromMonth} → {toMonth}</p>
         </div>
       </div>
 
@@ -168,9 +168,9 @@ export function ReportsView({ workspace }: ReportsViewProps) {
         ].map((rep) => (
           <div key={rep.title} className="cl-glass rounded-2xl p-5 flex flex-col justify-between gap-4">
             <div>
-              <FileBarChart2 className="w-5 h-5 text-[#9A60EC] mb-2.5" />
-              <h2 className="text-base font-semibold text-[#F5F1FC]">{rep.title}</h2>
-              <p className="mt-1 text-xs text-[#B9B1C9] leading-relaxed">{rep.desc}</p>
+              <FileBarChart2 className="w-5 h-5 text-cl-purple mb-2.5" />
+              <h2 className="text-base font-semibold text-cl-text">{rep.title}</h2>
+              <p className="mt-1 text-xs text-cl-muted leading-relaxed">{rep.desc}</p>
             </div>
             <button
               type="button"

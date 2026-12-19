@@ -572,22 +572,22 @@ export function AssistantView({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">
             CrewLife AI
           </h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <p className="mt-1 text-sm text-cl-muted">
             Speak or type naturally. Grounded in your {workspace.user.preferredCurrency} records, never guesses, and always asks before saving.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Voice Controls */}
-          <label className="inline-flex items-center gap-2 cl-glass rounded-xl px-3 py-2 text-xs text-[#F5F1FC] cursor-pointer">
+          <label className="inline-flex items-center gap-2 cl-glass rounded-xl px-3 py-2 text-xs text-cl-text cursor-pointer">
             <input
               type="checkbox"
               checked={autoSpeak}
               onChange={(e) => setAutoSpeak(e.target.checked)}
-              className="accent-[#9A60EC]"
+              className="accent-cl-purple"
             />
             Auto-speak replies
           </label>
@@ -608,7 +608,7 @@ export function AssistantView({
             onClick={() => openNewNoteModal('', 'text')}
             className="cl-btn-secondary px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#F9D8A1]" />
+            <Plus className="w-4 h-4 text-cl-gold" />
             New note
           </button>
           <button
@@ -616,7 +616,7 @@ export function AssistantView({
             onClick={startNewChat}
             className="cl-btn-secondary px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <MessageSquarePlus className="w-4 h-4 text-[#9A60EC]" />
+            <MessageSquarePlus className="w-4 h-4 text-cl-purple" />
             New chat
           </button>
         </div>
@@ -627,7 +627,7 @@ export function AssistantView({
         <div
           role="tablist"
           aria-label="CrewLife AI workspace"
-          className="inline-flex rounded-xl bg-[#171226] border border-[#342A4D] p-1"
+          className="inline-flex rounded-xl bg-cl-surface border border-cl-border p-1"
         >
           <button
             type="button"
@@ -636,8 +636,8 @@ export function AssistantView({
             onClick={() => setActiveTab('chat')}
             className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'chat'
-                ? 'bg-[#27154F] text-[#F5F1FC]'
-                : 'text-[#B9B1C9] hover:text-[#F5F1FC]'
+                ? 'bg-cl-plum text-cl-text'
+                : 'text-cl-muted hover:text-cl-text'
             }`}
           >
             Assistant
@@ -649,20 +649,20 @@ export function AssistantView({
             onClick={() => setActiveTab('notes')}
             className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2 ${
               activeTab === 'notes'
-                ? 'bg-[#27154F] text-[#F5F1FC]'
-                : 'text-[#B9B1C9] hover:text-[#F5F1FC]'
+                ? 'bg-cl-plum text-cl-text'
+                : 'text-cl-muted hover:text-cl-text'
             }`}
           >
-            <NotebookPen className="w-3.5 h-3.5 text-[#F9D8A1]" />
+            <NotebookPen className="w-3.5 h-3.5 text-cl-gold" />
             Saved Notes
-            <span className="font-mono-num text-xs text-[#B9B1C9]">
+            <span className="font-mono-num text-xs text-cl-muted">
               ({workspace.notes.length})
             </span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#B9B1C9]">
-          <ShieldAlert className="w-4 h-4 text-[#F9D8A1] shrink-0" />
+        <div className="flex items-center gap-2 text-xs text-cl-muted">
+          <ShieldAlert className="w-4 h-4 text-cl-gold shrink-0" />
           <span>Educational assistant, not a licensed financial adviser. Estimates are clearly noted.</span>
         </div>
       </div>
@@ -671,9 +671,9 @@ export function AssistantView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[540px]">
           {/* Private Conversation History */}
           <aside className="lg:col-span-3 cl-glass rounded-2xl p-4 flex flex-col max-h-[600px]">
-            <p className="text-xs font-medium text-[#B9B1C9] mb-3">Private chat history</p>
+            <p className="text-xs font-medium text-cl-muted mb-3">Private chat history</p>
             {conversations.length === 0 ? (
-              <p className="text-xs text-[#B9B1C9]/70 py-4">
+              <p className="text-xs text-cl-muted/70 py-4">
                 Your conversations stay private here and can be deleted anytime.
               </p>
             ) : (
@@ -683,8 +683,8 @@ export function AssistantView({
                     key={c.id}
                     className={`group flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs ${
                       activeId === c.id
-                        ? 'bg-[#27154F] text-[#F5F1FC]'
-                        : 'text-[#B9B1C9] hover:bg-[#211A35]'
+                        ? 'bg-cl-plum text-cl-text'
+                        : 'text-cl-muted hover:bg-cl-elevated'
                     }`}
                   >
                     <button
@@ -698,7 +698,7 @@ export function AssistantView({
                       type="button"
                       onClick={() => deleteConversation(c.id)}
                       aria-label={`Delete conversation ${c.title}`}
-                      className="opacity-70 hover:opacity-100 text-[#B9B1C9] hover:text-[#F07183] cursor-pointer"
+                      className="opacity-70 hover:opacity-100 text-cl-muted hover:text-cl-error cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -740,27 +740,27 @@ export function AssistantView({
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
                         msg.role === 'user'
-                          ? 'bg-[#552D9C] text-[#F5F1FC]'
-                          : 'bg-[#211A35] border border-[#342A4D] text-[#F5F1FC]'
+                          ? 'bg-cl-violet text-white'
+                          : 'bg-cl-elevated border border-cl-border text-cl-text'
                       }`}
                     >
                       {msg.content}
                     </div>
 
                     {msg.role === 'assistant' && (
-                      <div className="mt-1.5 flex items-center gap-3 text-xs text-[#B9B1C9]">
+                      <div className="mt-1.5 flex items-center gap-3 text-xs text-cl-muted">
                         <button
                           type="button"
                           onClick={() => speakMessage(msg)}
                           disabled={loadingSpeechId === msg.id}
-                          className="inline-flex items-center gap-1.5 hover:text-[#F5F1FC] transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 hover:text-cl-text transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {loadingSpeechId === msg.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9A60EC]" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-cl-purple" />
                           ) : speakingMsgId === msg.id ? (
-                            <Square className="w-3 h-3 text-[#F9D8A1] fill-[#F9D8A1]" />
+                            <Square className="w-3 h-3 text-cl-gold fill-cl-gold" />
                           ) : (
-                            <Volume2 className="w-3.5 h-3.5 text-[#9A60EC]" />
+                            <Volume2 className="w-3.5 h-3.5 text-cl-purple" />
                           )}
                           {loadingSpeechId === msg.id
                             ? 'Preparing voice…'
@@ -773,20 +773,20 @@ export function AssistantView({
 
                     {/* Confirmation Card for Proposed Action */}
                     {msg.proposedAction && (
-                      <div className="mt-2.5 w-full max-w-md rounded-2xl border border-[#9A60EC]/50 bg-[#171226] p-4 space-y-3">
+                      <div className="mt-2.5 w-full max-w-md rounded-2xl border border-cl-purple/50 bg-cl-surface p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#F9D8A1]">
+                          <span className="text-xs font-semibold text-cl-gold">
                             {msg.proposedAction.type === 'save_note'
                               ? 'Proposed note · Confirmation required'
                               : 'Proposed action · Confirmation required'}
                           </span>
                           {msg.actionStatus === 'confirmed' && (
-                            <span className="inline-flex items-center gap-1 text-xs text-[#42C99A]">
+                            <span className="inline-flex items-center gap-1 text-xs text-cl-success">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Saved
                             </span>
                           )}
                           {msg.actionStatus === 'cancelled' && (
-                            <span className="inline-flex items-center gap-1 text-xs text-[#B9B1C9]">
+                            <span className="inline-flex items-center gap-1 text-xs text-cl-muted">
                               <XCircle className="w-3.5 h-3.5" /> Cancelled
                             </span>
                           )}
@@ -797,10 +797,10 @@ export function AssistantView({
                             .filter(([k, v]) => k !== 'type' && v !== undefined && v !== '')
                             .map(([k, v]) => (
                               <div key={k} className={k === 'content' || k === 'notes' ? 'col-span-2' : ''}>
-                                <dt className="text-[#B9B1C9] capitalize">
+                                <dt className="text-cl-muted capitalize">
                                   {k.replace(/([A-Z])/g, ' $1')}
                                 </dt>
-                                <dd className="text-[#F5F1FC] font-mono-num whitespace-pre-wrap break-words">
+                                <dd className="text-cl-text font-mono-num whitespace-pre-wrap break-words">
                                   {String(v)}
                                 </dd>
                               </div>
@@ -808,7 +808,7 @@ export function AssistantView({
                         </dl>
 
                         {msg.actionStatus === 'pending' && (
-                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#342A4D]">
+                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-cl-border">
                             <button
                               type="button"
                               disabled={confirmingId === msg.id}
@@ -833,14 +833,14 @@ export function AssistantView({
                 ))
               )}
               {loading && (
-                <div className="text-xs text-[#B9B1C9] italic">
+                <div className="text-xs text-cl-muted italic">
                   Checking your records now…
                 </div>
               )}
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#F07183]/45 bg-[#F07183]/10 px-4 py-2.5 text-xs text-[#F5F1FC]"
+                  className="rounded-xl border border-cl-error/45 bg-cl-error/10 px-4 py-2.5 text-xs text-cl-text"
                 >
                   {error}
                 </div>
@@ -850,12 +850,12 @@ export function AssistantView({
 
             {/* Voice transcript quick-save bar */}
             {inputFromVoice && input.trim() && !recordingTarget && (
-              <div className="px-4 py-2 border-t border-[#342A4D] bg-[#211A35]/70 flex items-center justify-between gap-2 text-xs text-[#B9B1C9]">
+              <div className="px-4 py-2 border-t border-cl-border bg-cl-elevated/70 flex items-center justify-between gap-2 text-xs text-cl-muted">
                 <span>Voice note transcribed. Send to the assistant or save directly to Notes.</span>
                 <button
                   type="button"
                   onClick={saveDraftAsVoiceNote}
-                  className="text-[#F9D8A1] hover:underline font-medium shrink-0 cursor-pointer"
+                  className="text-cl-gold hover:underline font-medium shrink-0 cursor-pointer"
                 >
                   Save as voice note
                 </button>
@@ -868,11 +868,11 @@ export function AssistantView({
                 e.preventDefault();
                 sendMessage();
               }}
-              className="p-4 border-t border-[#342A4D] flex items-center gap-2.5"
+              className="p-4 border-t border-cl-border flex items-center gap-2.5"
             >
               {recordingTarget === 'chat' ? (
-                <div className="flex-1 flex items-center justify-between gap-3 rounded-xl bg-[#27154F]/70 border border-[#9A60EC]/60 px-3.5 py-2">
-                  <span className="text-xs sm:text-sm text-[#F5F1FC] font-mono-num">
+                <div className="flex-1 flex items-center justify-between gap-3 rounded-xl bg-cl-plum/70 border border-cl-purple/60 px-3.5 py-2">
+                  <span className="text-xs sm:text-sm text-cl-text font-mono-num">
                     Recording · {formatTimer(recordSeconds)} / 1:00
                   </span>
                   <div className="flex items-center gap-2">
@@ -906,9 +906,9 @@ export function AssistantView({
                     className="cl-btn-secondary p-2.5 cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     {transcribing ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#9A60EC]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-cl-purple" />
                     ) : (
-                      <Mic className="w-4 h-4 text-[#9A60EC]" />
+                      <Mic className="w-4 h-4 text-cl-purple" />
                     )}
                   </button>
                   <input
@@ -952,8 +952,8 @@ export function AssistantView({
                   onClick={() => setNotesFilter(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer ${
                     notesFilter === cat
-                      ? 'bg-[#27154F] text-[#F5F1FC] border border-[#9A60EC]/50'
-                      : 'text-[#B9B1C9] border border-[#342A4D] hover:text-[#F5F1FC] hover:bg-[#211A35]'
+                      ? 'bg-cl-plum text-cl-text border border-cl-purple/50'
+                      : 'text-cl-muted border border-cl-border hover:text-cl-text hover:bg-cl-elevated'
                   }`}
                 >
                   {cat}
@@ -991,10 +991,10 @@ export function AssistantView({
               {filteredNotes.map((note) => (
                 <article
                   key={note.id}
-                  className="rounded-2xl bg-[#171226]/90 border border-[#342A4D] p-4 flex flex-col gap-3"
+                  className="rounded-2xl bg-cl-surface/90 border border-cl-border p-4 flex flex-col gap-3"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-[#F5F1FC] leading-snug">
+                    <h2 className="text-sm font-semibold text-cl-text leading-snug">
                       {note.title}
                     </h2>
                     <div className="flex items-center gap-1 shrink-0">
@@ -1002,7 +1002,7 @@ export function AssistantView({
                         type="button"
                         onClick={() => openEditNoteModal(note)}
                         aria-label={`Edit note ${note.title}`}
-                        className="p-1.5 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#342A4D]/50 cursor-pointer"
+                        className="p-1.5 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-border/50 cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -1010,16 +1010,16 @@ export function AssistantView({
                         type="button"
                         onClick={() => setDeleteTarget(note)}
                         aria-label={`Delete note ${note.title}`}
-                        className="p-1.5 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#342A4D]/50 cursor-pointer"
+                        className="p-1.5 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-border/50 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#B9B1C9] leading-relaxed whitespace-pre-wrap flex-1">
+                  <p className="text-xs sm:text-sm text-cl-muted leading-relaxed whitespace-pre-wrap flex-1">
                     {note.content}
                   </p>
-                  <div className="pt-2 border-t border-[#342A4D]/70 text-xs text-[#B9B1C9] capitalize">
+                  <div className="pt-2 border-t border-cl-border/70 text-xs text-cl-muted capitalize">
                     {note.category} · {note.source === 'voice' ? 'Voice note' : note.source === 'ai' ? 'Saved via AI' : 'Typed'} · {formatNoteDate(note.updatedAt)}
                   </div>
                 </article>
@@ -1042,7 +1042,7 @@ export function AssistantView({
         <form onSubmit={handleSaveNote} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label htmlFor="note-title" className="block text-xs font-medium text-[#B9B1C9] mb-1.5">
+              <label htmlFor="note-title" className="block text-xs font-medium text-cl-muted mb-1.5">
                 Title
               </label>
               <input
@@ -1056,7 +1056,7 @@ export function AssistantView({
               />
             </div>
             <div>
-              <label htmlFor="note-category" className="block text-xs font-medium text-[#B9B1C9] mb-1.5">
+              <label htmlFor="note-category" className="block text-xs font-medium text-cl-muted mb-1.5">
                 Category
               </label>
               <select
@@ -1076,25 +1076,25 @@ export function AssistantView({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="note-content" className="text-xs font-medium text-[#B9B1C9]">
+              <label htmlFor="note-content" className="text-xs font-medium text-cl-muted">
                 Note details
               </label>
               {recordingTarget === 'note' ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono-num text-[#F9D8A1]">
+                  <span className="text-xs font-mono-num text-cl-gold">
                     {formatTimer(recordSeconds)} / 1:00
                   </span>
                   <button
                     type="button"
                     onClick={() => stopRecording(true)}
-                    className="text-xs text-[#B9B1C9] hover:text-[#F5F1FC] cursor-pointer"
+                    className="text-xs text-cl-muted hover:text-cl-text cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={() => stopRecording(false)}
-                    className="text-xs font-medium text-[#9A60EC] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-cl-purple hover:underline cursor-pointer"
                   >
                     Stop &amp; transcribe
                   </button>
@@ -1104,7 +1104,7 @@ export function AssistantView({
                   type="button"
                   onClick={() => startRecording('note')}
                   disabled={transcribing || recordingTarget !== null}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A60EC] hover:text-[#F5F1FC] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-cl-purple hover:text-cl-text cursor-pointer disabled:opacity-50"
                 >
                   {transcribing ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1127,7 +1127,7 @@ export function AssistantView({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#342A4D]">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-cl-border">
             <button
               type="button"
               onClick={() => {

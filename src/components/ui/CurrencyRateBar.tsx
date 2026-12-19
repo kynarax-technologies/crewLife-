@@ -151,12 +151,12 @@ export function CurrencyRateBar({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`USD to ${targetCode} exchange rate`}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0A1D]/65 border border-[#42C99A]/35 text-xs hover:border-[#42C99A]/70 transition-colors whitespace-nowrap cursor-pointer"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--cl-usd-rate-bg)] border border-[#42C99A]/45 text-xs hover:border-[#42C99A] transition-colors whitespace-nowrap cursor-pointer"
       >
         <ArrowLeftRight className="w-3.5 h-3.5 text-[#42C99A] shrink-0" />
-        <span className="text-[#B9B1C9] hidden sm:inline">1 USD =</span>
-        <span className="text-[#B9B1C9] sm:hidden">USD</span>
-        <span className="font-mono-num font-semibold text-[#42C99A]">
+        <span className="text-cl-muted hidden sm:inline">1 USD =</span>
+        <span className="text-cl-muted sm:hidden">USD</span>
+        <span className="font-mono-num font-semibold text-[var(--cl-usd-rate-text)]">
           {resolved ? formatExchangeRateDisplay(resolved.rate) : '—'} {targetCode}
         </span>
       </button>
@@ -169,8 +169,8 @@ export function CurrencyRateBar({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-semibold text-[#F5F1FC]">USD Exchange Rate</p>
-              <p className="text-xs text-[#B9B1C9]">
+              <p className="text-sm font-semibold text-cl-text">USD Exchange Rate</p>
+              <p className="text-xs text-cl-muted">
                 Default base USD → {targetCode}
               </p>
             </div>
@@ -179,21 +179,21 @@ export function CurrencyRateBar({
               onClick={() => fetchRates(true)}
               disabled={refreshing}
               aria-label="Refresh exchange rate"
-              className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#342A4D]/50 cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-border/50 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="rounded-xl bg-[#0E0A1D]/60 border border-[#42C99A]/30 p-3 space-y-1">
+          <div className="rounded-xl bg-[var(--cl-usd-rate-bg)] border border-[#42C99A]/35 p-3 space-y-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-[#B9B1C9]">1 USD</span>
-              <span className="font-mono-num text-lg font-bold text-[#42C99A]">
+              <span className="text-xs text-cl-muted">1 USD</span>
+              <span className="font-mono-num text-lg font-bold text-[var(--cl-usd-rate-text)]">
                 {resolved ? `${formatExchangeRateDisplay(resolved.rate)} ${targetCode}` : 'Unavailable'}
               </span>
             </div>
             {resolved && (
-              <div className="flex items-baseline justify-between gap-2 text-xs text-[#B9B1C9]">
+              <div className="flex items-baseline justify-between gap-2 text-xs text-cl-muted">
                 <span>Inverse</span>
                 <span className="font-mono-num">
                   1 {targetCode} = {formatExchangeRateDisplay(resolved.inverseRate)} USD
@@ -201,9 +201,9 @@ export function CurrencyRateBar({
               </div>
             )}
             {resolved?.isManual && resolved.liveMarketRate && (
-              <div className="pt-1.5 mt-1.5 border-t border-[#342A4D]/70 flex items-baseline justify-between gap-2 text-xs text-[#B9B1C9]">
+              <div className="pt-1.5 mt-1.5 border-t border-cl-border/70 flex items-baseline justify-between gap-2 text-xs text-cl-muted">
                 <span>Live market reference</span>
-                <span className="font-mono-num text-[#F9D8A1]">
+                <span className="font-mono-num text-cl-gold">
                   {formatExchangeRateDisplay(resolved.liveMarketRate)} {targetCode}
                 </span>
               </div>
@@ -211,7 +211,7 @@ export function CurrencyRateBar({
           </div>
 
           {resolved && (
-            <p className="text-xs text-[#B9B1C9]">
+            <p className="text-xs text-cl-muted">
               {resolved.isManual
                 ? 'Custom rate'
                 : resolved.isLive
@@ -224,7 +224,7 @@ export function CurrencyRateBar({
           {/* Switch target currency & quick USD converter */}
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label htmlFor="rate-bar-target" className="block text-xs text-[#B9B1C9] mb-1">
+              <label htmlFor="rate-bar-target" className="block text-xs text-cl-muted mb-1">
                 Target currency
               </label>
               <select
@@ -241,7 +241,7 @@ export function CurrencyRateBar({
               </select>
             </div>
             <div>
-              <label htmlFor="rate-bar-amount" className="block text-xs text-[#B9B1C9] mb-1">
+              <label htmlFor="rate-bar-amount" className="block text-xs text-cl-muted mb-1">
                 Quick check (USD)
               </label>
               <input
@@ -258,23 +258,23 @@ export function CurrencyRateBar({
 
           {convertedPreview && (
             <div className="flex items-center justify-between text-xs px-1">
-              <span className="text-[#B9B1C9]">
+              <span className="text-cl-muted">
                 ${Number(usdAmount).toLocaleString('en-US', { maximumFractionDigits: 2 })} USD equals
               </span>
-              <span className="font-mono-num font-semibold text-[#42C99A]">
+              <span className="font-mono-num font-semibold text-cl-success">
                 {formatMoneyDisplay(convertedPreview, targetCode, getCurrencyDecimals(targetCode))}
               </span>
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#342A4D]">
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-cl-border">
             <button
               type="button"
               onClick={() => {
                 setOpen(false);
                 onOpenSettings();
               }}
-              className="text-xs text-[#B9B1C9] hover:text-[#F5F1FC] inline-flex items-center gap-1.5 cursor-pointer"
+              className="text-xs text-cl-muted hover:text-cl-text inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Settings2 className="w-3.5 h-3.5" />
               Manage rates

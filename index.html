@@ -9,11 +9,21 @@
     <meta property="og:description" content="Personal finance, multi-currency expenses, budgets, savings goals, travel planning, and life-commitment management platform for aviation professionals." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      try {
+        var saved = localStorage.getItem('crewlife-theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        var root = document.documentElement;
+        root.classList.remove('light', 'dark');
+        root.classList.add(theme);
+        root.style.colorScheme = theme;
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-[#0E0A1D] text-[#F5F1FC] antialiased selection:bg-[#9A60EC]/35 selection:text-[#F5F1FC]">
+  <body class="bg-cl-midnight text-cl-text antialiased selection:bg-cl-purple/30 selection:text-cl-text">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

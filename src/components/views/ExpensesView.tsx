@@ -190,8 +190,8 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Expenses</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Expenses</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Log multi-currency purchases quickly while preserving historical exchange rates.
           </p>
         </div>
@@ -201,7 +201,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             onClick={() => onNavigate('ai')}
             className="cl-btn-secondary px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <MessageSquareText className="w-4 h-4 text-[#9A60EC]" />
+            <MessageSquareText className="w-4 h-4 text-cl-purple" />
             Log with AI
           </button>
           <button
@@ -218,11 +218,11 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
       {/* Quick Expense Entry */}
       <form onSubmit={handleQuickCreate} className="cl-glass rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#F5F1FC]">Quick add expense</h2>
+          <h2 className="text-sm font-semibold text-cl-text">Quick add expense</h2>
           <button
             type="button"
             onClick={() => setShowMore((s) => !s)}
-            className="text-xs text-[#9A60EC] hover:text-[#F5F1FC] inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs text-cl-purple hover:text-cl-text inline-flex items-center gap-1 cursor-pointer"
           >
             {showMore ? 'Fewer fields' : 'More details'}
             {showMore ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -231,7 +231,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div className="lg:col-span-2">
-            <label htmlFor="exp-title" className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label htmlFor="exp-title" className="block text-xs text-cl-muted mb-1">Title</label>
             <input
               id="exp-title"
               value={title}
@@ -242,7 +242,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             />
           </div>
           <div>
-            <label htmlFor="exp-amount" className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+            <label htmlFor="exp-amount" className="block text-xs text-cl-muted mb-1">Amount</label>
             <input
               id="exp-amount"
               type="number"
@@ -256,7 +256,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             />
           </div>
           <div>
-            <label htmlFor="exp-currency" className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+            <label htmlFor="exp-currency" className="block text-xs text-cl-muted mb-1">Currency</label>
             <select
               id="exp-currency"
               value={currency}
@@ -269,7 +269,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             </select>
           </div>
           <div>
-            <label htmlFor="exp-cat" className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+            <label htmlFor="exp-cat" className="block text-xs text-cl-muted mb-1">Category</label>
             <select
               id="exp-cat"
               value={categoryName}
@@ -282,7 +282,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             </select>
           </div>
           <div>
-            <label htmlFor="exp-date" className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+            <label htmlFor="exp-date" className="block text-xs text-cl-muted mb-1">Date</label>
             <input
               id="exp-date"
               type="date"
@@ -295,9 +295,9 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
         </div>
 
         {showMore && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[#342A4D]/60">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-cl-border/60">
             <div>
-              <label htmlFor="exp-merchant" className="block text-xs text-[#B9B1C9] mb-1">Merchant / location</label>
+              <label htmlFor="exp-merchant" className="block text-xs text-cl-muted mb-1">Merchant / location</label>
               <input
                 id="exp-merchant"
                 value={merchant}
@@ -307,7 +307,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               />
             </div>
             <div>
-              <label htmlFor="exp-method" className="block text-xs text-[#B9B1C9] mb-1">Payment method</label>
+              <label htmlFor="exp-method" className="block text-xs text-cl-muted mb-1">Payment method</label>
               <input
                 id="exp-method"
                 value={paymentMethod}
@@ -317,7 +317,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               />
             </div>
             <div>
-              <label htmlFor="exp-trip" className="block text-xs text-[#B9B1C9] mb-1">Link to trip (optional)</label>
+              <label htmlFor="exp-trip" className="block text-xs text-cl-muted mb-1">Link to trip (optional)</label>
               <select
                 id="exp-trip"
                 value={tripId}
@@ -331,7 +331,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               </select>
             </div>
             <div>
-              <label htmlFor="exp-rate" className="block text-xs text-[#B9B1C9] mb-1">
+              <label htmlFor="exp-rate" className="block text-xs text-cl-muted mb-1">
                 Manual rate (1 {currency} → {home})
               </label>
               <input
@@ -345,7 +345,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="exp-notes" className="block text-xs text-[#B9B1C9] mb-1">Notes</label>
+              <label htmlFor="exp-notes" className="block text-xs text-cl-muted mb-1">Notes</label>
               <input
                 id="exp-notes"
                 value={notes}
@@ -355,12 +355,12 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               />
             </div>
             <div className="flex items-end gap-3 sm:col-span-2">
-              <label className="inline-flex items-center gap-2 text-sm text-[#F5F1FC] py-2 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-sm text-cl-text py-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isRecurring}
                   onChange={(e) => setIsRecurring(e.target.checked)}
-                  className="rounded border-[#342A4D] accent-[#9A60EC]"
+                  className="rounded border-cl-border accent-cl-purple"
                 />
                 Recurring expense
               </label>
@@ -384,9 +384,9 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
 
         <div className="flex items-center justify-between gap-3">
           {formError ? (
-            <p role="alert" className="text-xs text-[#F07183]">{formError}</p>
+            <p role="alert" className="text-xs text-cl-error">{formError}</p>
           ) : (
-            <span className="text-xs text-[#B9B1C9]">
+            <span className="text-xs text-cl-muted">
               Converted automatically into {home} and stored with exchange-rate metadata.
             </span>
           )}
@@ -404,7 +404,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
       {/* Filters */}
       <div className="cl-glass rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#B9B1C9] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-cl-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             aria-label="Search expenses"
             value={search}
@@ -467,9 +467,9 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
 
       {/* Expense Ledger Table */}
       <div className="cl-glass rounded-2xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#342A4D] flex items-center justify-between text-xs text-[#B9B1C9]">
+        <div className="px-5 py-3.5 border-b border-cl-border flex items-center justify-between text-xs text-cl-muted">
           <span>{filtered.length} matching {filtered.length === 1 ? 'record' : 'records'}</span>
-          <span className="font-mono-num text-[#F5F1FC]">
+          <span className="font-mono-num text-cl-text">
             Total: {formatMoneyDisplay(filteredTotalHome, home, getCurrencyDecimals(home))}
           </span>
         </div>
@@ -486,7 +486,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-[#B9B1C9] border-b border-[#342A4D]">
+                <tr className="text-left text-xs text-cl-muted border-b border-cl-border">
                   <th className="py-3 px-5 font-medium">Expense</th>
                   <th className="py-3 px-4 font-medium">Category</th>
                   <th className="py-3 px-4 font-medium">Date</th>
@@ -495,22 +495,22 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                   <th className="py-3 px-5 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#342A4D]/60">
+              <tbody className="divide-y divide-cl-border/60">
                 {paginated.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-[#211A35]/60">
+                  <tr key={exp.id} className="hover:bg-cl-elevated/60">
                     <td className="py-3 px-5">
-                      <p className="font-medium text-[#F5F1FC]">{exp.title}</p>
-                      <p className="text-xs text-[#B9B1C9]">
+                      <p className="font-medium text-cl-text">{exp.title}</p>
+                      <p className="text-xs text-cl-muted">
                         {[exp.merchant, exp.isRecurring ? `Recurring (${exp.recurringInterval || 'monthly'})` : '']
                           .filter(Boolean)
                           .join(' · ') || '—'}
                       </p>
                     </td>
-                    <td className="py-3 px-4 text-[#B9B1C9]">{exp.categoryName}</td>
-                    <td className="py-3 px-4 font-mono-num text-xs text-[#B9B1C9] whitespace-nowrap">
+                    <td className="py-3 px-4 text-cl-muted">{exp.categoryName}</td>
+                    <td className="py-3 px-4 font-mono-num text-xs text-cl-muted whitespace-nowrap">
                       {exp.expenseDate}
                     </td>
-                    <td className="py-3 px-4 font-mono-num text-right text-[#B9B1C9] whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono-num text-right text-cl-muted whitespace-nowrap">
                       {formatMoneyDisplay(
                         exp.amountOriginal,
                         exp.currencyOriginal,
@@ -518,11 +518,11 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                       )}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <p className="font-mono-num font-medium text-[#F5F1FC]">
+                      <p className="font-mono-num font-medium text-cl-text">
                         {formatMoneyDisplay(exp.amountHome, exp.homeCurrency, getCurrencyDecimals(exp.homeCurrency))}
                       </p>
                       {exp.currencyOriginal !== exp.homeCurrency && (
-                        <p className="font-mono-num text-[11px] text-[#B9B1C9]">
+                        <p className="font-mono-num text-[11px] text-cl-muted">
                           Rate {Number(exp.exchangeRate).toFixed(4)}
                         </p>
                       )}
@@ -533,7 +533,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                           type="button"
                           onClick={() => setEditing({ ...exp })}
                           aria-label={`Edit ${exp.title}`}
-                          className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#342A4D]/60 cursor-pointer"
+                          className="p-2 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-border/60 cursor-pointer"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -541,7 +541,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                           type="button"
                           onClick={() => setDeleting(exp)}
                           aria-label={`Delete ${exp.title}`}
-                          className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                          className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -555,7 +555,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
         )}
 
         {totalPages > 1 && (
-          <div className="px-5 py-3 border-t border-[#342A4D] flex items-center justify-between text-xs text-[#B9B1C9]">
+          <div className="px-5 py-3 border-t border-cl-border flex items-center justify-between text-xs text-cl-muted">
             <span>Page {page} of {totalPages}</span>
             <div className="flex items-center gap-2">
               <button
@@ -584,7 +584,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
         {editing && (
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+              <label className="block text-xs text-cl-muted mb-1">Title</label>
               <input
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
@@ -594,7 +594,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+                <label className="block text-xs text-cl-muted mb-1">Amount</label>
                 <input
                   type="number"
                   step="0.01"
@@ -605,7 +605,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+                <label className="block text-xs text-cl-muted mb-1">Currency</label>
                 <select
                   value={editing.currencyOriginal}
                   onChange={(e) => setEditing({ ...editing, currencyOriginal: e.target.value })}
@@ -619,7 +619,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+                <label className="block text-xs text-cl-muted mb-1">Category</label>
                 <select
                   value={editing.categoryName}
                   onChange={(e) => setEditing({ ...editing, categoryName: e.target.value })}
@@ -631,7 +631,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+                <label className="block text-xs text-cl-muted mb-1">Date</label>
                 <input
                   type="date"
                   value={editing.expenseDate}
@@ -642,7 +642,7 @@ export function ExpensesView({ workspace, onRefresh, onNotify, onNavigate }: Exp
               </div>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Notes</label>
+              <label className="block text-xs text-cl-muted mb-1">Notes</label>
               <input
                 value={editing.notes}
                 onChange={(e) => setEditing({ ...editing, notes: e.target.value })}

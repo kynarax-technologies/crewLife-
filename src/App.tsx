@@ -23,6 +23,7 @@ import { auth, authFetch, logOut } from './lib/firebase';
 import type { NavSection, WorkspacePayload } from './types/crewlife';
 import { CrewLifeMark } from './components/ui/CrewLifeMark';
 import { CurrencyRateBar } from './components/ui/CurrencyRateBar';
+import { ThemeToggle } from './components/ui/ThemeToggle';
 import { WorkspaceSkeleton } from './components/ui/FeedbackStates';
 import { Modal } from './components/ui/Modal';
 import { AuthGate } from './components/AuthGate';
@@ -178,7 +179,7 @@ export default function App() {
     : [];
 
   return (
-    <div className="min-h-screen flex bg-[#0E0A1D] text-[#F5F1FC]">
+    <div className="min-h-screen flex bg-cl-midnight text-cl-text">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -190,11 +191,11 @@ export default function App() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 cl-glass border-r border-[#342A4D] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 cl-glass border-r border-cl-border flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="px-5 py-5 flex items-center justify-between border-b border-[#342A4D]/70">
+        <div className="px-5 py-5 flex items-center justify-between border-b border-cl-border/70">
           <button
             type="button"
             onClick={() => {
@@ -204,13 +205,13 @@ export default function App() {
             className="flex items-center gap-2.5 cursor-pointer"
           >
             <CrewLifeMark size={28} />
-            <span className="font-display text-lg font-bold text-[#F5F1FC]">CrewLife</span>
+            <span className="font-display text-lg font-bold text-cl-text">CrewLife</span>
           </button>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
-            className="lg:hidden p-1.5 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC]"
+            className="lg:hidden p-1.5 rounded-lg text-cl-muted hover:text-cl-text"
           >
             <X className="w-5 h-5" />
           </button>
@@ -231,21 +232,21 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer ${
                   active
-                    ? 'bg-[#27154F] text-[#F5F1FC] border border-[#9A60EC]/45'
-                    : 'text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35]/70 border border-transparent'
+                    ? 'bg-cl-plum text-cl-text border border-cl-purple/45'
+                    : 'text-cl-muted hover:text-cl-text hover:bg-cl-elevated/70 border border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#9A60EC]' : ''}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cl-purple' : ''}`} />
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#342A4D]/70 space-y-2.5">
+        <div className="p-4 border-t border-cl-border/70 space-y-2.5">
           <div className="text-xs">
-            <p className="font-medium text-[#F5F1FC] truncate">{workspace.user.fullName || 'Crew Member'}</p>
-            <p className="text-[#B9B1C9] truncate capitalize">
+            <p className="font-medium text-cl-text truncate">{workspace.user.fullName || 'Crew Member'}</p>
+            <p className="text-cl-muted truncate capitalize">
               {workspace.user.role} · {workspace.user.preferredCurrency}
             </p>
           </div>
@@ -263,20 +264,20 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 cl-glass border-b border-[#342A4D]/80 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-20 cl-glass border-b border-cl-border/80 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 rounded-lg text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] shrink-0"
+              className="lg:hidden p-2 rounded-lg text-cl-muted hover:text-cl-text hover:bg-cl-elevated shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E0A1D]/65 border border-[#342A4D] text-xs text-[#B9B1C9] hover:border-[#6E5F92] min-w-[175px] lg:min-w-[210px] cursor-pointer shrink-0"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cl-midnight/65 border border-cl-border text-xs text-cl-muted hover:border-cl-lavender min-w-[175px] lg:min-w-[210px] cursor-pointer shrink-0"
             >
               <Search className="w-3.5 h-3.5" />
               <span>Search records…</span>
@@ -296,7 +297,7 @@ export default function App() {
               aria-label="CrewLife AI"
               className="cl-btn-secondary px-2.5 sm:px-3 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <MessageSquareText className="w-3.5 h-3.5 text-[#9A60EC]" />
+              <MessageSquareText className="w-3.5 h-3.5 text-cl-purple" />
               <span className="hidden sm:inline">CrewLife AI</span>
             </button>
 
@@ -305,18 +306,18 @@ export default function App() {
                 type="button"
                 aria-label="Notifications"
                 onClick={() => setNotifOpen((o) => !o)}
-                className="relative p-2 rounded-xl text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] cursor-pointer"
+                className="relative p-2 rounded-xl text-cl-muted hover:text-cl-text hover:bg-cl-elevated cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F9D8A1]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cl-gold" />
                 )}
               </button>
 
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 cl-glass-elevated rounded-2xl p-4 shadow-2xl z-50 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#F5F1FC]">Notifications</span>
+                    <span className="text-sm font-semibold text-cl-text">Notifications</span>
                     {unreadCount > 0 && (
                       <button
                         type="button"
@@ -324,22 +325,22 @@ export default function App() {
                           await authFetch('/api/notifications/read-all', { method: 'POST' });
                           await refreshWorkspace();
                         }}
-                        className="text-xs text-[#9A60EC] hover:text-[#F5F1FC] cursor-pointer"
+                        className="text-xs text-cl-purple hover:text-cl-text cursor-pointer"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
                   {workspace.notifications.length === 0 ? (
-                    <p className="text-xs text-[#B9B1C9] py-4 text-center">You are all caught up.</p>
+                    <p className="text-xs text-cl-muted py-4 text-center">You are all caught up.</p>
                   ) : (
-                    <div className="max-h-72 overflow-y-auto divide-y divide-[#342A4D]/60">
+                    <div className="max-h-72 overflow-y-auto divide-y divide-cl-border/60">
                       {workspace.notifications.slice(0, 12).map((n) => (
                         <div key={n.id} className="py-2.5 text-xs">
-                          <p className={n.isRead ? 'text-[#B9B1C9] font-medium' : 'text-[#F5F1FC] font-semibold'}>
+                          <p className={n.isRead ? 'text-cl-muted font-medium' : 'text-cl-text font-semibold'}>
                             {n.title}
                           </p>
-                          <p className="mt-0.5 text-[#B9B1C9]">{n.message}</p>
+                          <p className="mt-0.5 text-cl-muted">{n.message}</p>
                         </div>
                       ))}
                     </div>
@@ -348,11 +349,13 @@ export default function App() {
               )}
             </div>
 
+            <ThemeToggle compact />
+
             <button
               type="button"
               onClick={() => setSection('settings')}
               aria-label="Profile and settings"
-              className="p-2 rounded-xl text-[#B9B1C9] hover:text-[#F5F1FC] hover:bg-[#211A35] cursor-pointer"
+              className="p-2 rounded-xl text-cl-muted hover:text-cl-text hover:bg-cl-elevated cursor-pointer"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -360,7 +363,7 @@ export default function App() {
         </header>
 
         {!isOnline && (
-          <div className="bg-[#F2B95D]/15 border-b border-[#F2B95D]/40 px-6 py-2 text-xs text-[#F9D8A1]">
+          <div className="bg-cl-warning/15 border-b border-cl-warning/40 px-6 py-2 text-xs text-cl-gold">
             You appear to be offline. Changes will resume once your connection returns.
           </div>
         )}
@@ -426,13 +429,13 @@ export default function App() {
           className="cl-input w-full px-3.5 py-2.5 text-sm"
         />
         <div className="mt-4 space-y-3 text-xs">
-          {!q && <p className="text-[#B9B1C9]">Start typing to jump straight to matching records.</p>}
+          {!q && <p className="text-cl-muted">Start typing to jump straight to matching records.</p>}
           {q && matchedExpenses.length === 0 && matchedTrips.length === 0 && (
-            <p className="text-[#B9B1C9]">No matching expenses or trips found.</p>
+            <p className="text-cl-muted">No matching expenses or trips found.</p>
           )}
           {matchedExpenses.length > 0 && (
             <div>
-              <p className="text-[#B9B1C9] font-medium mb-1.5">Expenses</p>
+              <p className="text-cl-muted font-medium mb-1.5">Expenses</p>
               <div className="space-y-1">
                 {matchedExpenses.map((e) => (
                   <button
@@ -442,10 +445,10 @@ export default function App() {
                       setSection('expenses');
                       setSearchOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#211A35] hover:bg-[#342A4D] text-left cursor-pointer"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-cl-elevated hover:bg-cl-border text-left cursor-pointer"
                   >
-                    <span className="text-[#F5F1FC] truncate">{e.title} · {e.expenseDate}</span>
-                    <span className="font-mono-num text-[#F9D8A1] shrink-0 ml-2">
+                    <span className="text-cl-text truncate">{e.title} · {e.expenseDate}</span>
+                    <span className="font-mono-num text-cl-gold shrink-0 ml-2">
                       {formatMoneyDisplay(e.amountHome, e.homeCurrency, getCurrencyDecimals(e.homeCurrency))}
                     </span>
                   </button>
@@ -455,7 +458,7 @@ export default function App() {
           )}
           {matchedTrips.length > 0 && (
             <div>
-              <p className="text-[#B9B1C9] font-medium mb-1.5">Trips</p>
+              <p className="text-cl-muted font-medium mb-1.5">Trips</p>
               <div className="space-y-1">
                 {matchedTrips.map((t) => (
                   <button
@@ -465,10 +468,10 @@ export default function App() {
                       setSection('trips');
                       setSearchOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-[#211A35] hover:bg-[#342A4D] text-left cursor-pointer"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-cl-elevated hover:bg-cl-border text-left cursor-pointer"
                   >
-                    <span className="text-[#F5F1FC] truncate">{t.name}</span>
-                    <span className="text-[#B9B1C9]">{t.destination}</span>
+                    <span className="text-cl-text truncate">{t.name}</span>
+                    <span className="text-cl-muted">{t.destination}</span>
                   </button>
                 ))}
               </div>
@@ -510,16 +513,16 @@ export default function App() {
           className="space-y-4"
         >
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label className="block text-xs text-cl-muted mb-1">Title</label>
             <input value={qeTitle} onChange={(e) => setQeTitle(e.target.value)} placeholder="Airport coffee" className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Amount</label>
               <input type="number" step="0.01" min="0.01" value={qeAmount} onChange={(e) => setQeAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={qeCurrency} onChange={(e) => setQeCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
@@ -527,13 +530,13 @@ export default function App() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+              <label className="block text-xs text-cl-muted mb-1">Category</label>
               <select value={qeCategory} onChange={(e) => setQeCategory(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.expenseCategories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+              <label className="block text-xs text-cl-muted mb-1">Date</label>
               <input type="date" value={qeDate} onChange={(e) => setQeDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
           </div>
@@ -578,16 +581,16 @@ export default function App() {
           className="space-y-4"
         >
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label className="block text-xs text-cl-muted mb-1">Title</label>
             <input value={qiTitle} onChange={(e) => setQiTitle(e.target.value)} placeholder="Monthly basic salary" className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Amount</label>
               <input type="number" step="0.01" min="0.01" value={qiAmount} onChange={(e) => setQiAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={qiCurrency} onChange={(e) => setQiCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
@@ -595,20 +598,20 @@ export default function App() {
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Component</label>
+              <label className="block text-xs text-cl-muted mb-1">Component</label>
               <select value={qiCategory} onChange={(e) => setQiCategory(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.incomeCategories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Status</label>
+              <label className="block text-xs text-cl-muted mb-1">Status</label>
               <select value={qiStatus} onChange={(e) => setQiStatus(e.target.value as 'received' | 'expected')} className="cl-input w-full px-3 py-2 text-sm">
                 <option value="received">Received</option>
                 <option value="expected">Expected</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+              <label className="block text-xs text-cl-muted mb-1">Date</label>
               <input type="date" value={qiDate} onChange={(e) => setQiDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
           </div>
@@ -625,8 +628,8 @@ export default function App() {
           role="status"
           className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl border ${
             toast.type === 'error'
-              ? 'bg-[#211A35] border-[#F07183]/60 text-[#F07183]'
-              : 'bg-[#211A35] border-[#42C99A]/60 text-[#42C99A]'
+              ? 'bg-cl-elevated border-cl-error/60 text-cl-error'
+              : 'bg-cl-elevated border-cl-success/60 text-cl-success'
           }`}
         >
           {toast.msg}

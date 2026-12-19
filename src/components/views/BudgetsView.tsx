@@ -76,8 +76,8 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Budgets</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Budgets</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Flexible monthly, category, trip, family-support, and lifestyle spending limits adapted for variable crew income.
           </p>
         </div>
@@ -122,32 +122,32 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
               <div key={b.id} className="cl-glass rounded-2xl p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs text-[#B9B1C9] capitalize">
+                    <p className="text-xs text-cl-muted capitalize">
                       {b.budgetType} · {b.periodMonth}
                       {b.categoryName ? ` · ${b.categoryName}` : ''}
                     </p>
-                    <h2 className="mt-0.5 text-lg font-semibold text-[#F5F1FC]">{b.name}</h2>
+                    <h2 className="mt-0.5 text-lg font-semibold text-cl-text">{b.name}</h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDeleting(b)}
                     aria-label={`Delete ${b.name}`}
-                    className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                    className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-mono-num text-[#F5F1FC] font-semibold">
+                  <span className="font-mono-num text-cl-text font-semibold">
                     {formatMoneyDisplay(b.metrics.spent, b.currency, dec)} spent
                   </span>
-                  <span className="font-mono-num text-[#B9B1C9]">
+                  <span className="font-mono-num text-cl-muted">
                     of {formatMoneyDisplay(b.limitAmount, b.currency, dec)}
                   </span>
                 </div>
 
-                <div className="h-2.5 rounded-full bg-[#0E0A1D] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-cl-midnight overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
@@ -166,14 +166,14 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
                     )}
                     {statusText} · {b.metrics.utilisedPct}% used
                   </span>
-                  <span className="font-mono-num text-[#B9B1C9]">
+                  <span className="font-mono-num text-cl-muted">
                     Remaining: {formatMoneyDisplay(b.metrics.remaining, b.currency, dec)}
                   </span>
                 </div>
 
-                <p className="pt-3 border-t border-[#342A4D]/70 text-xs text-[#B9B1C9]">
+                <p className="pt-3 border-t border-cl-border/70 text-xs text-cl-muted">
                   Estimated end-of-month spend:{' '}
-                  <span className="font-mono-num text-[#F5F1FC]">
+                  <span className="font-mono-num text-cl-text">
                     {formatMoneyDisplay(b.metrics.projectedSpend, b.currency, dec)}
                   </span>{' '}
                   (estimate from current daily pace)
@@ -187,7 +187,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Create budget">
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Budget name</label>
+            <label className="block text-xs text-cl-muted mb-1">Budget name</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -198,7 +198,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Type</label>
+              <label className="block text-xs text-cl-muted mb-1">Type</label>
               <select
                 value={budgetType}
                 onChange={(e) => setBudgetType(e.target.value as typeof budgetType)}
@@ -212,7 +212,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Month</label>
+              <label className="block text-xs text-cl-muted mb-1">Month</label>
               <input
                 type="month"
                 value={periodMonth}
@@ -225,7 +225,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
 
           {budgetType === 'category' && (
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Category</label>
+              <label className="block text-xs text-cl-muted mb-1">Category</label>
               <select
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
@@ -240,7 +240,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
 
           {budgetType === 'trip' && (
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Trip</label>
+              <label className="block text-xs text-cl-muted mb-1">Trip</label>
               <select
                 value={tripId}
                 onChange={(e) => setTripId(e.target.value)}
@@ -257,7 +257,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Limit ({home})</label>
+              <label className="block text-xs text-cl-muted mb-1">Limit ({home})</label>
               <input
                 type="number"
                 step="0.01"
@@ -270,7 +270,7 @@ export function BudgetsView({ workspace, onRefresh, onNotify }: BudgetsViewProps
               />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Alert threshold (%)</label>
+              <label className="block text-xs text-cl-muted mb-1">Alert threshold (%)</label>
               <input
                 type="number"
                 min="10"

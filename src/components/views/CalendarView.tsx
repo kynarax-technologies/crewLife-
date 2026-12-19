@@ -167,16 +167,16 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">
             Calendar & Commitments
           </h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <p className="mt-1 text-sm text-cl-muted">
             Manually coordinate duty dates, rest days, bills, savings reminders, and personal commitments ({tz}).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setCommitmentModal(true)} className="cl-btn-secondary px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
-            <Repeat className="w-4 h-4 text-[#F9D8A1]" />
+            <Repeat className="w-4 h-4 text-cl-gold" />
             Add recurring bill
           </button>
           <button type="button" onClick={() => setEventModal(true)} className="cl-btn-primary px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer">
@@ -188,14 +188,14 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
 
       {/* View Switcher & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#171226] border border-[#342A4D] rounded-xl w-fit">
+        <div className="flex items-center gap-1 p-1 bg-cl-surface border border-cl-border rounded-xl w-fit">
           {(['month', 'week', 'agenda'] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setView(v)}
               className={`px-3.5 py-1.5 text-xs font-medium rounded-lg capitalize cursor-pointer ${
-                view === v ? 'bg-[#211A35] text-[#F5F1FC]' : 'text-[#B9B1C9] hover:text-[#F5F1FC]'
+                view === v ? 'bg-cl-elevated text-cl-text' : 'text-cl-muted hover:text-cl-text'
               }`}
             >
               {v}
@@ -217,7 +217,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-sm font-medium text-[#F5F1FC] min-w-[140px] text-center">{monthLabel}</span>
+          <span className="text-sm font-medium text-cl-text min-w-[140px] text-center">{monthLabel}</span>
           <button
             type="button"
             aria-label="Next period"
@@ -238,7 +238,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
       <div className="cl-glass rounded-2xl p-4 sm:p-5">
         {view === 'month' && (
           <div>
-            <div className="grid grid-cols-7 text-center text-xs text-[#B9B1C9] pb-2 border-b border-[#342A4D]">
+            <div className="grid grid-cols-7 text-center text-xs text-cl-muted pb-2 border-b border-cl-border">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                 <div key={d}>{d}</div>
               ))}
@@ -253,14 +253,14 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
                     className={`min-h-[82px] rounded-xl p-1.5 border ${
                       cell.iso
                         ? isToday
-                          ? 'border-[#9A60EC] bg-[#27154F]/45'
-                          : 'border-[#342A4D]/50 bg-[#0E0A1D]/30'
+                          ? 'border-cl-purple bg-cl-plum/45'
+                          : 'border-cl-border/50 bg-cl-midnight/30'
                         : 'border-transparent'
                     }`}
                   >
                     {cell.day && (
                       <>
-                        <p className={`text-[11px] font-mono-num mb-1 ${isToday ? 'text-[#F9D8A1] font-semibold' : 'text-[#B9B1C9]'}`}>
+                        <p className={`text-[11px] font-mono-num mb-1 ${isToday ? 'text-cl-gold font-semibold' : 'text-cl-muted'}`}>
                           {cell.day}
                         </p>
                         <div className="space-y-1">
@@ -269,14 +269,14 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
                               key={ev.id}
                               type="button"
                               onClick={() => setDeletingEvent(ev)}
-                              className="w-full text-left text-[10px] truncate rounded px-1 py-0.5 bg-[#211A35] text-[#F5F1FC] hover:bg-[#342A4D] cursor-pointer"
+                              className="w-full text-left text-[10px] truncate rounded px-1 py-0.5 bg-cl-elevated text-cl-text hover:bg-cl-border cursor-pointer"
                               style={{ borderLeft: `2px solid ${EVENT_TYPE_COLORS[ev.eventType] || '#9A60EC'}` }}
                             >
                               {ev.title}
                             </button>
                           ))}
                           {dayEvents.length > 2 && (
-                            <p className="text-[10px] text-[#B9B1C9]">+{dayEvents.length - 2} more</p>
+                            <p className="text-[10px] text-cl-muted">+{dayEvents.length - 2} more</p>
                           )}
                         </div>
                       </>
@@ -293,10 +293,10 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
             {weekDays.map((day) => {
               const items = eventsByDay.get(day.iso) ?? [];
               return (
-                <div key={day.iso} className="rounded-xl border border-[#342A4D]/60 bg-[#0E0A1D]/35 p-3 min-h-[140px]">
-                  <p className="text-xs font-medium text-[#F9D8A1] mb-2">{day.label}</p>
+                <div key={day.iso} className="rounded-xl border border-cl-border/60 bg-cl-midnight/35 p-3 min-h-[140px]">
+                  <p className="text-xs font-medium text-cl-gold mb-2">{day.label}</p>
                   {items.length === 0 ? (
-                    <p className="text-[11px] text-[#B9B1C9]/60">Clear</p>
+                    <p className="text-[11px] text-cl-muted/60">Clear</p>
                   ) : (
                     <div className="space-y-1.5">
                       {items.map((ev) => (
@@ -304,10 +304,10 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
                           key={ev.id}
                           type="button"
                           onClick={() => setDeletingEvent(ev)}
-                          className="w-full text-left text-xs p-1.5 rounded-lg bg-[#211A35] text-[#F5F1FC] hover:bg-[#342A4D] cursor-pointer"
+                          className="w-full text-left text-xs p-1.5 rounded-lg bg-cl-elevated text-cl-text hover:bg-cl-border cursor-pointer"
                         >
                           <p className="font-medium truncate">{ev.title}</p>
-                          <p className="text-[10px] text-[#B9B1C9] capitalize">{ev.eventType}</p>
+                          <p className="text-[10px] text-cl-muted capitalize">{ev.eventType}</p>
                         </button>
                       ))}
                     </div>
@@ -319,18 +319,18 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
         )}
 
         {view === 'agenda' && (
-          <div className="divide-y divide-[#342A4D]/60">
+          <div className="divide-y divide-cl-border/60">
             {workspace.calendarEvents.length === 0 ? (
-              <div className="py-10 text-center text-sm text-[#B9B1C9]">
-                <CalendarDays className="w-6 h-6 mx-auto mb-2 text-[#9A60EC]" />
+              <div className="py-10 text-center text-sm text-cl-muted">
+                <CalendarDays className="w-6 h-6 mx-auto mb-2 text-cl-purple" />
                 No events recorded yet. Add your first duty day, rest day, or personal reminder.
               </div>
             ) : (
               workspace.calendarEvents.map((ev) => (
                 <div key={ev.id} className="py-3 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-[#F5F1FC]">{ev.title}</p>
-                    <p className="text-xs text-[#B9B1C9] capitalize">
+                    <p className="text-sm font-medium text-cl-text">{ev.title}</p>
+                    <p className="text-xs text-cl-muted capitalize">
                       {formatLocalDay(ev.startAt)} · {ev.eventType}
                       {ev.recurrence !== 'none' ? ` · repeats ${ev.recurrence}` : ''}
                     </p>
@@ -339,7 +339,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
                     type="button"
                     onClick={() => setDeletingEvent(ev)}
                     aria-label={`Delete ${ev.title}`}
-                    className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                    className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -354,29 +354,29 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
       <section className="cl-glass rounded-2xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-[#F5F1FC]">Recurring commitments</h2>
-            <p className="text-xs text-[#B9B1C9]">Bills, rent, subscriptions, and regular obligations included in your forecast.</p>
+            <h2 className="text-base font-semibold text-cl-text">Recurring commitments</h2>
+            <p className="text-xs text-cl-muted">Bills, rent, subscriptions, and regular obligations included in your forecast.</p>
           </div>
         </div>
         {workspace.recurringCommitments.length === 0 ? (
-          <p className="text-sm text-[#B9B1C9] py-3">No recurring commitments added yet.</p>
+          <p className="text-sm text-cl-muted py-3">No recurring commitments added yet.</p>
         ) : (
-          <div className="divide-y divide-[#342A4D]/60">
+          <div className="divide-y divide-cl-border/60">
             {workspace.recurringCommitments.map((c) => (
               <div key={c.id} className="py-3 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-[#F5F1FC]">{c.title}</p>
-                  <p className="text-xs text-[#B9B1C9] capitalize">Next due {c.nextDueDate} · {c.frequency}</p>
+                  <p className="text-sm font-medium text-cl-text">{c.title}</p>
+                  <p className="text-xs text-cl-muted capitalize">Next due {c.nextDueDate} · {c.frequency}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono-num text-sm text-[#F5F1FC]">
+                  <span className="font-mono-num text-sm text-cl-text">
                     {formatMoneyDisplay(c.amount, c.currency, getCurrencyDecimals(c.currency))}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDeletingCommitment(c)}
                     aria-label={`Delete ${c.title}`}
-                    className="p-2 rounded-lg text-[#B9B1C9] hover:text-[#F07183] hover:bg-[#F07183]/15 cursor-pointer"
+                    className="p-2 rounded-lg text-cl-muted hover:text-cl-error hover:bg-cl-error/15 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -391,12 +391,12 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
       <Modal open={eventModal} onClose={() => setEventModal(false)} title="Add calendar event">
         <form onSubmit={handleCreateEvent} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label className="block text-xs text-cl-muted mb-1">Title</label>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="DXB standby / Family dinner" className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Event type</label>
+              <label className="block text-xs text-cl-muted mb-1">Event type</label>
               <select value={eventType} onChange={(e) => setEventType(e.target.value as CalendarEventItem['eventType'])} className="cl-input w-full px-3 py-2 text-sm">
                 <option value="duty">Duty date (manual)</option>
                 <option value="rest">Rest day</option>
@@ -409,7 +409,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Recurrence</label>
+              <label className="block text-xs text-cl-muted mb-1">Recurrence</label>
               <select value={recurrence} onChange={(e) => setRecurrence(e.target.value as typeof recurrence)} className="cl-input w-full px-3 py-2 text-sm">
                 <option value="none">Does not repeat</option>
                 <option value="weekly">Weekly</option>
@@ -420,24 +420,24 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Date</label>
+              <label className="block text-xs text-cl-muted mb-1">Date</label>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
             <div className="flex flex-col justify-end">
-              <label className="inline-flex items-center gap-2 text-sm text-[#F5F1FC] py-2 cursor-pointer">
-                <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="accent-[#9A60EC]" />
+              <label className="inline-flex items-center gap-2 text-sm text-cl-text py-2 cursor-pointer">
+                <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="accent-cl-purple" />
                 All day
               </label>
             </div>
           </div>
           {!allDay && (
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Start time (UTC stored)</label>
+              <label className="block text-xs text-cl-muted mb-1">Start time (UTC stored)</label>
               <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
             </div>
           )}
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Notes (optional)</label>
+            <label className="block text-xs text-cl-muted mb-1">Notes (optional)</label>
             <input value={notes} onChange={(e) => setNotes(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" />
           </div>
           <div className="flex justify-end gap-3 pt-2">
@@ -451,16 +451,16 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
       <Modal open={commitmentModal} onClose={() => setCommitmentModal(false)} title="Add recurring commitment">
         <form onSubmit={handleCreateCommitment} className="space-y-4">
           <div>
-            <label className="block text-xs text-[#B9B1C9] mb-1">Title</label>
+            <label className="block text-xs text-cl-muted mb-1">Title</label>
             <input value={cTitle} onChange={(e) => setCTitle(e.target.value)} placeholder="Apartment rent" className="cl-input w-full px-3 py-2 text-sm" required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Amount</label>
+              <label className="block text-xs text-cl-muted mb-1">Amount</label>
               <input type="number" step="0.01" min="0.01" value={cAmount} onChange={(e) => setCAmount(e.target.value)} className="cl-input w-full px-3 py-2 text-sm font-mono-num" required />
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Currency</label>
+              <label className="block text-xs text-cl-muted mb-1">Currency</label>
               <select value={cCurrency} onChange={(e) => setCCurrency(e.target.value)} className="cl-input w-full px-3 py-2 text-sm">
                 {workspace.currencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
               </select>
@@ -468,7 +468,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Frequency</label>
+              <label className="block text-xs text-cl-muted mb-1">Frequency</label>
               <select value={cFreq} onChange={(e) => setCFreq(e.target.value as typeof cFreq)} className="cl-input w-full px-3 py-2 text-sm">
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
@@ -477,7 +477,7 @@ export function CalendarView({ workspace, onRefresh, onNotify }: CalendarViewPro
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Next due date</label>
+              <label className="block text-xs text-cl-muted mb-1">Next due date</label>
               <input type="date" value={cDueDate} onChange={(e) => setCDueDate(e.target.value)} className="cl-input w-full px-3 py-2 text-sm" required />
             </div>
           </div>

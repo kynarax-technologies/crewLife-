@@ -62,13 +62,13 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
 
   if (error) {
     return (
-      <div role="alert" className="cl-glass rounded-2xl p-6 text-sm text-[#F07183]">
+      <div role="alert" className="cl-glass rounded-2xl p-6 text-sm text-cl-error">
         {error}
       </div>
     );
   }
   if (!data) {
-    return <div className="text-sm text-[#B9B1C9]">Loading platform administration…</div>;
+    return <div className="text-sm text-cl-muted">Loading platform administration…</div>;
   }
 
   const filteredUsers = data.users.filter((u) => {
@@ -82,47 +82,47 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F1FC]">Admin Console</h1>
-          <p className="mt-1 text-sm text-[#B9B1C9]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-cl-text">Admin Console</h1>
+          <p className="mt-1 text-sm text-cl-muted">
             Platform accounts, currencies, categories, AI limits, and audit logs. Private user financial records and AI chats are never exposed here.
           </p>
         </div>
-        <ShieldCheck className="w-6 h-6 text-[#F9D8A1] shrink-0" />
+        <ShieldCheck className="w-6 h-6 text-cl-gold shrink-0" />
       </div>
 
       {/* Platform Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Registered users</p>
-          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-[#F5F1FC]">{data.stats.totalUsers}</p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">{data.stats.newRegistrations7d} new (7d)</p>
+          <p className="text-xs text-cl-muted">Registered users</p>
+          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-cl-text">{data.stats.totalUsers}</p>
+          <p className="mt-1 text-xs text-cl-muted">{data.stats.newRegistrations7d} new (7d)</p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">Active accounts</p>
-          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-[#42C99A]">{data.stats.activeUsers}</p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">{data.stats.inactiveUsers} suspended/inactive</p>
+          <p className="text-xs text-cl-muted">Active accounts</p>
+          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-cl-success">{data.stats.activeUsers}</p>
+          <p className="mt-1 text-xs text-cl-muted">{data.stats.inactiveUsers} suspended/inactive</p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">AI calls (30d)</p>
-          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-[#F5F1FC]">{data.stats.aiCalls30d}</p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">{data.stats.aiSuccess30d} successful</p>
+          <p className="text-xs text-cl-muted">AI calls (30d)</p>
+          <p className="mt-1.5 font-mono-num text-2xl font-semibold text-cl-text">{data.stats.aiCalls30d}</p>
+          <p className="mt-1 text-xs text-cl-muted">{data.stats.aiSuccess30d} successful</p>
         </div>
         <div className="cl-glass rounded-2xl p-5">
-          <p className="text-xs text-[#B9B1C9]">AI errors (30d)</p>
-          <p className={`mt-1.5 font-mono-num text-2xl font-semibold ${data.stats.aiErrors30d > 0 ? 'text-[#F2B95D]' : 'text-[#42C99A]'}`}>
+          <p className="text-xs text-cl-muted">AI errors (30d)</p>
+          <p className={`mt-1.5 font-mono-num text-2xl font-semibold ${data.stats.aiErrors30d > 0 ? 'text-cl-warning' : 'text-cl-success'}`}>
             {data.stats.aiErrors30d}
           </p>
-          <p className="mt-1 text-xs text-[#B9B1C9]">No prompt content logged</p>
+          <p className="mt-1 text-xs text-cl-muted">No prompt content logged</p>
         </div>
       </div>
 
       {/* User Management */}
       <section className="cl-glass rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-[#F5F1FC]">Users & access</h2>
+          <h2 className="text-base font-semibold text-cl-text">Users & access</h2>
           <div className="flex gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#B9B1C9] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-cl-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search email or name" className="cl-input pl-8 pr-3 py-1.5 text-xs" />
             </div>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="cl-input px-3 py-1.5 text-xs">
@@ -136,7 +136,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[#B9B1C9] border-b border-[#342A4D]">
+              <tr className="text-left text-cl-muted border-b border-cl-border">
                 <th className="py-2.5 pr-4 font-medium">User</th>
                 <th className="py-2.5 px-3 font-medium">Role</th>
                 <th className="py-2.5 px-3 font-medium">Currency</th>
@@ -144,17 +144,17 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
                 <th className="py-2.5 pl-3 font-medium text-right">Controls</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#342A4D]/60">
+            <tbody className="divide-y divide-cl-border/60">
               {filteredUsers.map((u) => (
                 <tr key={u.id}>
                   <td className="py-2.5 pr-4">
-                    <p className="text-[#F5F1FC] font-medium">{u.fullName || 'Crew Member'}</p>
-                    <p className="text-[#B9B1C9]">{u.email}</p>
+                    <p className="text-cl-text font-medium">{u.fullName || 'Crew Member'}</p>
+                    <p className="text-cl-muted">{u.email}</p>
                   </td>
-                  <td className="py-2.5 px-3 capitalize text-[#F9D8A1]">{u.role}</td>
-                  <td className="py-2.5 px-3 font-mono-num text-[#B9B1C9]">{u.preferredCurrency}</td>
+                  <td className="py-2.5 px-3 capitalize text-cl-gold">{u.role}</td>
+                  <td className="py-2.5 px-3 font-mono-num text-cl-muted">{u.preferredCurrency}</td>
                   <td className="py-2.5 px-3 capitalize">
-                    <span className={u.status === 'active' ? 'text-[#42C99A]' : 'text-[#F07183]'}>{u.status}</span>
+                    <span className={u.status === 'active' ? 'text-cl-success' : 'text-cl-error'}>{u.status}</span>
                   </td>
                   <td className="py-2.5 pl-3 text-right whitespace-nowrap space-x-2">
                     <select
@@ -190,9 +190,9 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
       {/* AI Settings + Announcements */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="cl-glass rounded-2xl p-5 space-y-4">
-          <h2 className="text-base font-semibold text-[#F5F1FC]">AI configuration & limits</h2>
+          <h2 className="text-base font-semibold text-cl-text">AI configuration & limits</h2>
           <div className="space-y-3 text-sm">
-            <label className="inline-flex items-center gap-2 text-[#F5F1FC] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-cl-text cursor-pointer">
               <input
                 type="checkbox"
                 checked={data.aiConfig.enabled}
@@ -204,12 +204,12 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
                   onNotify('AI setting updated.');
                   load();
                 }}
-                className="accent-[#9A60EC]"
+                className="accent-cl-purple"
               />
               Enable CrewLife AI assistant
             </label>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Active model</label>
+              <label className="block text-xs text-cl-muted mb-1">Active model</label>
               <select
                 value={data.aiConfig.model}
                 onChange={async (e) => {
@@ -227,7 +227,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
               </select>
             </div>
             <div>
-              <label className="block text-xs text-[#B9B1C9] mb-1">Daily message limit per user</label>
+              <label className="block text-xs text-cl-muted mb-1">Daily message limit per user</label>
               <input
                 type="number"
                 min="5"
@@ -254,8 +254,8 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
 
         <section className="cl-glass rounded-2xl p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Megaphone className="w-4 h-4 text-[#F9D8A1]" />
-            <h2 className="text-base font-semibold text-[#F5F1FC]">Platform announcements</h2>
+            <Megaphone className="w-4 h-4 text-cl-gold" />
+            <h2 className="text-base font-semibold text-cl-text">Platform announcements</h2>
           </div>
           <form
             onSubmit={async (e) => {
@@ -285,8 +285,8 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
           </form>
           <div className="space-y-1.5 pt-2">
             {data.announcements.map((a) => (
-              <div key={a.id} className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded bg-[#211A35] text-xs">
-                <span className="truncate text-[#F5F1FC]">{a.title}</span>
+              <div key={a.id} className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded bg-cl-elevated text-xs">
+                <span className="truncate text-cl-text">{a.title}</span>
                 <button
                   type="button"
                   onClick={async () => {
@@ -294,7 +294,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
                     load();
                   }}
                   aria-label={`Delete ${a.title}`}
-                  className="text-[#B9B1C9] hover:text-[#F07183] cursor-pointer"
+                  className="text-cl-muted hover:text-cl-error cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -307,7 +307,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
       {/* Global Categories & Supported Currencies */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="cl-glass rounded-2xl p-5 space-y-3">
-          <h2 className="text-base font-semibold text-[#F5F1FC]">Default expense categories</h2>
+          <h2 className="text-base font-semibold text-cl-text">Default expense categories</h2>
           <div className="flex gap-2">
             <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="New default category" className="cl-input flex-1 px-3 py-2 text-xs" />
             <button
@@ -326,9 +326,9 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
               <Plus className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-[#B9B1C9]">
+          <div className="flex flex-wrap gap-2 text-xs text-cl-muted">
             {data.globalExpenseCategories.map((c) => (
-              <span key={c.id} className="inline-flex items-center gap-1.5 bg-[#211A35] px-2.5 py-1 rounded-lg text-[#F5F1FC]">
+              <span key={c.id} className="inline-flex items-center gap-1.5 bg-cl-elevated px-2.5 py-1 rounded-lg text-cl-text">
                 {c.name}
                 <button
                   type="button"
@@ -337,7 +337,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
                     load();
                   }}
                   aria-label={`Remove ${c.name}`}
-                  className="text-[#B9B1C9] hover:text-[#F07183] cursor-pointer"
+                  className="text-cl-muted hover:text-cl-error cursor-pointer"
                 >
                   ×
                 </button>
@@ -347,10 +347,10 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
         </section>
 
         <section className="cl-glass rounded-2xl p-5 space-y-3">
-          <h2 className="text-base font-semibold text-[#F5F1FC]">Supported currencies</h2>
+          <h2 className="text-base font-semibold text-cl-text">Supported currencies</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto text-xs">
             {data.currencies.map((c) => (
-              <label key={c.code} className="inline-flex items-center gap-2 text-[#F5F1FC] cursor-pointer">
+              <label key={c.code} className="inline-flex items-center gap-2 text-cl-text cursor-pointer">
                 <input
                   type="checkbox"
                   checked={c.isEnabled}
@@ -361,7 +361,7 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
                     });
                     load();
                   }}
-                  className="accent-[#9A60EC]"
+                  className="accent-cl-purple"
                 />
                 <span>{c.code}</span>
               </label>
@@ -372,16 +372,16 @@ export function AdminView({ onNotify }: { onNotify: (msg: string, type?: 'succes
 
       {/* Security Audit Logs */}
       <section className="cl-glass rounded-2xl p-5 space-y-3">
-        <h2 className="text-base font-semibold text-[#F5F1FC]">Security & audit log</h2>
-        <div className="max-h-72 overflow-y-auto divide-y divide-[#342A4D]/60 text-xs">
+        <h2 className="text-base font-semibold text-cl-text">Security & audit log</h2>
+        <div className="max-h-72 overflow-y-auto divide-y divide-cl-border/60 text-xs">
           {data.auditLogs.map((log) => (
             <div key={log.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <div>
-                <span className="font-mono-num text-[#F9D8A1]">{log.action}</span>
-                <span className="mx-2 text-[#6E5F92]">·</span>
-                <span className="text-[#F5F1FC]">{log.details}</span>
+                <span className="font-mono-num text-cl-gold">{log.action}</span>
+                <span className="mx-2 text-cl-lavender">·</span>
+                <span className="text-cl-text">{log.details}</span>
               </div>
-              <span className="text-[#B9B1C9] shrink-0">{log.actorEmail} · {log.createdAt.slice(0, 16).replace('T', ' ')}</span>
+              <span className="text-cl-muted shrink-0">{log.actorEmail} · {log.createdAt.slice(0, 16).replace('T', ' ')}</span>
             </div>
           ))}
         </div>
