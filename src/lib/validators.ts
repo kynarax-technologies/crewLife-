@@ -255,3 +255,26 @@ export const announcementSchema = z.object({
   message: z.string().trim().min(1).max(800),
   severity: z.enum(['info', 'warning']).default('info'),
 });
+
+const avatarDataUrlRegex = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export const avatarUploadSchema = z.object({
+  dataUrl: z
+    .string()
+    .trim()
+    .refine((val) => avatarDataUrlRegex.test(val), {
+      message: 'Please upload a valid PNG, JPEG, or WebP image.',
+    })
+    .refine(
+      (val) => {
+        const commaIdx = val.indexOf(',');
+        if (commaIdx < 0) return false;
+        const b64 = val.slice(commaIdx + 1);
+        const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+        const decodedBytes = Math.floor((b64.length * 3) / 4) - padding;
+        return decodedBytes > 0 && decodedBytes <= 2 * 1024 * 1024;
+      },
+      { message: 'Profile picture must be 2 MB or smaller.' },
+    ),
+});
+

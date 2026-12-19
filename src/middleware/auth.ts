@@ -17,6 +17,7 @@ export interface AuthenticatedUser {
   timezone: string;
   aviationProfession: string;
   airline: string;
+  avatarUrl: string;
   notificationPrefs: {
     billReminders: boolean;
     budgetThresholds: boolean;
@@ -30,18 +31,35 @@ export interface AuthenticatedUser {
 
 export interface AuthRequest extends Request {
   authUser?: AuthenticatedUser;
+  providerPicture?: string;
 }
 
 const INITIAL_ADMIN_EMAIL = (process.env['INITIAL_ADMIN_EMAIL'] || 'kynaraxtech@gmail.com')
   .trim()
   .toLowerCase();
 
+function sanitizeProviderAvatarUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
 async function resolveOrCreateDbUser(
   uid: string,
   email: string,
   displayName: string,
+  providerAvatarUrl: string,
 ): Promise<AuthenticatedUser> {
   await ensureSeeded();
+
+  const safeProviderAvatar = sanitizeProviderAvatarUrl(providerAvatarUrl);
 
   const existing = await db
     .select({
@@ -56,6 +74,7 @@ async function resolveOrCreateDbUser(
       timezone: users.timezone,
       aviationProfession: users.aviationProfession,
       airline: users.airline,
+      avatarUrl: users.avatarUrl,
       notificationPrefs: users.notificationPrefs,
       createdAt: users.createdAt,
     })
@@ -66,9 +85,16 @@ async function resolveOrCreateDbUser(
 
   if (existing[0]) {
     const row = existing[0];
-    // Refresh lastActiveAt asynchronously without blocking
+    const shouldBackfillAvatar = !row.avatarUrl && Boolean(safeProviderAvatar);
+    const effectiveAvatar = row.avatarUrl || safeProviderAvatar;
+
+    // Refresh lastActiveAt asynchronously without blocking; never overwrite custom avatarUrl
     db.update(users)
-      .set({ lastActiveAt: new Date(), email: email || row.email })
+      .set({
+        lastActiveAt: new Date(),
+        email: email || row.email,
+        ...(shouldBackfillAvatar ? { avatarUrl: safeProviderAvatar } : {}),
+      })
       .where(eq(users.id, row.id))
       .catch((err) => console.error('Failed to update lastActiveAt:', err));
 
@@ -84,6 +110,7 @@ async function resolveOrCreateDbUser(
       timezone: row.timezone,
       aviationProfession: row.aviationProfession,
       airline: row.airline,
+      avatarUrl: effectiveAvatar,
       notificationPrefs: row.notificationPrefs,
       createdAt: row.createdAt,
     };
@@ -113,6 +140,7 @@ async function resolveOrCreateDbUser(
       fullName: displayName || email.split('@')[0] || 'Crew Member',
       roleId: assignedRole.id,
       status: 'active',
+      avatarUrl: safeProviderAvatar,
     })
     .onConflictDoUpdate({
       target: users.uid,
@@ -146,6 +174,7 @@ async function resolveOrCreateDbUser(
     timezone: created.timezone,
     aviationProfession: created.aviationProfession,
     airline: created.airline,
+    avatarUrl: created.avatarUrl,
     notificationPrefs: created.notificationPrefs,
     createdAt: created.createdAt,
   };
@@ -170,10 +199,23 @@ export const requireAuth = async (
 
   try {
     const decoded = await adminAuth.verifyIdToken(token);
+    const hasVerifiedEmail = decoded.email_verified === true;
+    const hasVerifiedPhone =
+      typeof decoded.phone_number === 'string' && decoded.phone_number.trim().length > 0;
+
+    if (!hasVerifiedEmail && !hasVerifiedPhone) {
+      res.status(403).json({
+        error: 'Please verify your email address or phone number before accessing CrewLife.',
+        code: 'VERIFICATION_REQUIRED',
+      });
+      return;
+    }
+
     const dbUser = await resolveOrCreateDbUser(
       decoded.uid,
       decoded.email ?? '',
       typeof decoded.name === 'string' ? decoded.name : '',
+      typeof decoded.picture === 'string' ? decoded.picture : '',
     );
 
     if (dbUser.status !== 'active') {
@@ -183,6 +225,8 @@ export const requireAuth = async (
       return;
     }
 
+    const providerPic = sanitizeProviderAvatarUrl(decoded.picture);
+    req.providerPicture = providerPic;
     req.authUser = dbUser;
     next();
   } catch (error) {

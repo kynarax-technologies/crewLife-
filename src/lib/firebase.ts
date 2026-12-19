@@ -2,22 +2,52 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   browserLocalPersistence,
   browserSessionPersistence,
+  type ConfirmationResult,
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  linkWithPhoneNumber,
+  RecaptchaVerifier,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signInWithPopup,
   signOut,
   updateProfile,
+  type User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { isIdentityVerified } from './authValidation';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
+
+export function isFirebaseUserVerified(user: User | null): boolean {
+  if (!user) return false;
+  return isIdentityVerified({
+    emailVerified: user.emailVerified,
+    phoneNumber: user.phoneNumber,
+  });
+}
+
+function getActionUrl(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return window.location.origin;
+}
+
+function isContinueUrlRejected(err: unknown): boolean {
+  const code = (err as { code?: string })?.code ?? '';
+  return (
+    code === 'auth/unauthorized-continue-uri' ||
+    code === 'auth/invalid-continue-uri' ||
+    code === 'auth/missing-continue-uri'
+  );
+}
 
 export async function signInWithGoogle(rememberMe = true) {
   await setAuthPersistence(rememberMe);
@@ -36,22 +66,114 @@ export async function signInWithEmail(email: string, password: string, rememberM
   return signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
+export async function sendVerificationEmailToUser(user: User): Promise<void> {
+  const url = getActionUrl();
+  if (url) {
+    try {
+      await sendEmailVerification(user, { url, handleCodeInApp: false });
+      return;
+    } catch (err) {
+      if (!isContinueUrlRejected(err)) throw err;
+    }
+  }
+  await sendEmailVerification(user);
+}
+
+export async function sendVerificationEmailToCurrentUser(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Please sign in first to resend your verification email.');
+  }
+  await sendVerificationEmailToUser(user);
+}
+
 export async function signUpWithEmail(
   email: string,
   password: string,
   fullName?: string,
   rememberMe = true,
-) {
+): Promise<{
+  user: User;
+  verificationEmailSent: boolean;
+  verificationEmailError: string | null;
+}> {
   await setAuthPersistence(rememberMe);
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   if (fullName?.trim()) {
     await updateProfile(cred.user, { displayName: fullName.trim() }).catch(() => {});
   }
-  return cred;
+
+  let verificationEmailSent = false;
+  let verificationEmailError: string | null = null;
+  try {
+    await sendVerificationEmailToUser(cred.user);
+    verificationEmailSent = true;
+  } catch (err) {
+    verificationEmailError = err instanceof Error ? err.message : 'Could not send email right now.';
+  }
+
+  return {
+    user: cred.user,
+    verificationEmailSent,
+    verificationEmailError,
+  };
 }
 
-export async function resetPasswordEmail(email: string) {
-  return sendPasswordResetEmail(auth, email.trim());
+export async function refreshCurrentUserVerification(): Promise<{
+  user: User | null;
+  verified: boolean;
+}> {
+  const user = auth.currentUser;
+  if (!user) return { user: null, verified: false };
+  await reload(user);
+  const refreshed = auth.currentUser;
+  if (!refreshed) return { user: null, verified: false };
+  // Force a fresh ID token so backend checks receive updated email_verified / phone_number claims.
+  await refreshed.getIdToken(true);
+  return {
+    user: refreshed,
+    verified: isFirebaseUserVerified(refreshed),
+  };
+}
+
+export async function resetPasswordEmail(email: string): Promise<void> {
+  const trimmed = email.trim();
+  const url = getActionUrl();
+  if (url) {
+    try {
+      await sendPasswordResetEmail(auth, trimmed, { url, handleCodeInApp: false });
+      return;
+    } catch (err) {
+      if (!isContinueUrlRejected(err)) throw err;
+    }
+  }
+  await sendPasswordResetEmail(auth, trimmed);
+}
+
+export function createPhoneRecaptcha(containerId: string): RecaptchaVerifier {
+  return new RecaptchaVerifier(auth, containerId, {
+    size: 'invisible',
+  });
+}
+
+export async function sendPhoneOtpCode(
+  phoneE164: string,
+  verifier: RecaptchaVerifier,
+): Promise<ConfirmationResult> {
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    return linkWithPhoneNumber(currentUser, phoneE164, verifier);
+  }
+  return signInWithPhoneNumber(auth, phoneE164, verifier);
+}
+
+export async function confirmPhoneOtpCode(
+  confirmation: ConfirmationResult,
+  code: string,
+): Promise<User> {
+  const cred = await confirmation.confirm(code.trim());
+  await cred.user.getIdToken(true);
+  return cred.user;
 }
 
 export const logOut = () => signOut(auth);

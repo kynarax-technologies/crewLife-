@@ -219,6 +219,7 @@ export async function loadUserWorkspace(user: AuthenticatedUser) {
       timezone: user.timezone,
       aviationProfession: user.aviationProfession,
       airline: user.airline,
+      avatarUrl: user.avatarUrl,
       notificationPrefs: user.notificationPrefs,
       createdAt: user.createdAt,
     },

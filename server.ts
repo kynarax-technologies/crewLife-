@@ -33,6 +33,7 @@ import { addMoney, convertCurrency } from './src/lib/money.ts';
 import { buildCsv } from './src/lib/calculations.ts';
 import {
   aiProposedActionSchema,
+  avatarUploadSchema,
   budgetSchema,
   calendarEventSchema,
   categoryCreateSchema,
@@ -48,6 +49,7 @@ import {
   transcribeAudioSchema,
   tripSchema,
 } from './src/lib/validators.ts';
+import { isAllowedLandmarkUrl, resolveDestinationMeta } from './src/lib/tripLandmarks.ts';
 import { getLiveUsdRates, listEffectiveRates, resolveExchangeRate } from './src/server/rates.ts';
 import { buildAIContextForUser, loadUserWorkspace } from './src/server/context.ts';
 import {
@@ -136,6 +138,44 @@ app.post(
   },
 );
 
+// Profile picture upload accepts up to 4mb JSON only after authentication.
+app.post(
+  '/api/me/avatar',
+  requireAuth,
+  express.json({ limit: '4mb' }),
+  async (req: AuthRequest, res) => {
+    try {
+      const parsed = avatarUploadSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid profile picture.' });
+        return;
+      }
+      const [updated] = await db
+        .update(users)
+        .set({ avatarUrl: parsed.data.dataUrl, updatedAt: new Date() })
+        .where(eq(users.id, req.authUser!.id))
+        .returning({ avatarUrl: users.avatarUrl });
+
+      await db
+        .insert(auditLogs)
+        .values({
+          actorUserId: req.authUser!.id,
+          actorEmail: req.authUser!.email,
+          action: 'user.avatar_updated',
+          targetType: 'user',
+          targetId: String(req.authUser!.id),
+          details: 'Updated custom profile picture.',
+        })
+        .catch(() => {});
+
+      res.json({ avatarUrl: updated?.avatarUrl ?? parsed.data.dataUrl });
+    } catch (error) {
+      console.error('Avatar upload error:', error);
+      res.status(500).json({ error: 'Unable to save profile picture.' });
+    }
+  },
+);
+
 app.use(express.json({ limit: '1mb' }));
 
 // Health check
@@ -210,6 +250,121 @@ app.patch('/api/me', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Profile update failed:', error);
     res.status(500).json({ error: 'Unable to update your profile.' });
+  }
+});
+
+// Remove custom profile photo (optionally restores verified email/Google photo)
+app.delete('/api/me/avatar', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const restoreProvider = req.query.restore === '1';
+    const nextAvatar = restoreProvider ? (req.providerPicture || '') : '';
+    const [updated] = await db
+      .update(users)
+      .set({ avatarUrl: nextAvatar, updatedAt: new Date() })
+      .where(eq(users.id, req.authUser!.id))
+      .returning({ avatarUrl: users.avatarUrl });
+
+    res.json({ avatarUrl: updated?.avatarUrl ?? nextAvatar });
+  } catch (error) {
+    console.error('Avatar delete failed:', error);
+    res.status(500).json({ error: 'Unable to remove profile picture.' });
+  }
+});
+
+// Destination landmark thumbnail cache (bounded LRU-style map, 24h TTL)
+const landmarkCache = new Map<
+  string,
+  { imageUrl: string | null; landmarkTitle: string; iataCode: string | null; expiresAt: number }
+>();
+const LANDMARK_TTL_MS = 24 * 60 * 60 * 1000;
+const LANDMARK_CACHE_MAX = 500;
+
+async function fetchWikipediaSummaryThumbnail(
+  pageTitle: string,
+): Promise<{ imageUrl: string | null; title: string } | null> {
+  const cleanTitle = pageTitle.trim().slice(0, 120);
+  if (!cleanTitle) return null;
+  const endpoint = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const response = await fetch(endpoint, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'CrewLifeApp/1.0 (https://crewlife.app; contact@crewlife.app)',
+        Accept: 'application/json',
+      },
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      title?: string;
+      thumbnail?: { source?: string };
+      originalimage?: { source?: string };
+    };
+    const candidate = data.thumbnail?.source || data.originalimage?.source || '';
+    if (!isAllowedLandmarkUrl(candidate)) return null;
+    return {
+      imageUrl: candidate,
+      title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : cleanTitle,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+app.get('/api/trips/landmark', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const rawDestination = String(req.query.destination ?? '').trim().slice(0, 120);
+    if (!rawDestination) {
+      res.status(400).json({ error: 'Destination query parameter is required.' });
+      return;
+    }
+
+    const meta = resolveDestinationMeta(rawDestination);
+    const cacheKey = `${meta.cityLabel.toLowerCase()}|${meta.landmarkQuery.toLowerCase()}`;
+    const cached = landmarkCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.json({
+        cityLabel: meta.cityLabel,
+        iataCode: cached.iataCode,
+        imageUrl: cached.imageUrl,
+        landmarkTitle: cached.landmarkTitle,
+      });
+      return;
+    }
+
+    let result = meta.landmarkQuery
+      ? await fetchWikipediaSummaryThumbnail(meta.landmarkQuery)
+      : null;
+
+    if (!result && meta.cityLabel && meta.cityLabel.replace(/\s+/g, '_') !== meta.landmarkQuery) {
+      result = await fetchWikipediaSummaryThumbnail(meta.cityLabel.replace(/\s+/g, '_'));
+    }
+
+    const entry = {
+      imageUrl: result?.imageUrl ?? null,
+      landmarkTitle: result?.title ?? meta.fallbackTitle,
+      iataCode: meta.iataCode,
+      expiresAt: Date.now() + LANDMARK_TTL_MS,
+    };
+
+    if (landmarkCache.size >= LANDMARK_CACHE_MAX) {
+      const oldestKey = landmarkCache.keys().next().value;
+      if (oldestKey) landmarkCache.delete(oldestKey);
+    }
+    landmarkCache.set(cacheKey, entry);
+
+    res.json({
+      cityLabel: meta.cityLabel,
+      iataCode: entry.iataCode,
+      imageUrl: entry.imageUrl,
+      landmarkTitle: entry.landmarkTitle,
+    });
+  } catch (error) {
+    console.error('Landmark lookup error:', error);
+    res.status(500).json({ error: 'Unable to load destination landmark.' });
   }
 });
 

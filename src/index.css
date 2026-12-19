@@ -16,6 +16,8 @@
   --color-cl-success: var(--cl-success);
   --color-cl-warning: var(--cl-warning);
   --color-cl-error: var(--cl-error);
+  --color-cl-wine: var(--cl-wine);
+  --color-cl-wine-bright: var(--cl-wine-bright);
 }
 
 :root,
@@ -36,6 +38,9 @@ html.dark {
   --cl-success: #42C99A;
   --cl-warning: #F2B95D;
   --cl-error: #F07183;
+  --cl-wine: #9E2A54;
+  --cl-wine-bright: #CF4B7B;
+  --cl-wine-soft: rgba(158, 42, 84, 0.28);
 
   --cl-usd-rate-accent: #42C99A;
   --cl-usd-rate-text: #42C99A;
@@ -80,6 +85,9 @@ html.light {
   --cl-success: #168661;
   --cl-warning: #A96507;
   --cl-error: #C22B45;
+  --cl-wine: #881F47;
+  --cl-wine-bright: #B02E5F;
+  --cl-wine-soft: rgba(136, 31, 71, 0.16);
 
   --cl-usd-rate-accent: #42C99A;
   --cl-usd-rate-text: #137C58;
@@ -236,6 +244,120 @@ html.light {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--cl-scroll-thumb-hover);
 }
+
+/* Smooth CrewLife onboarding & portal animations (disabled automatically under prefers-reduced-motion) */
+@keyframes cl-bg-drift {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes cl-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cl-fade-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cl-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cl-panel-swap {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cl-draw-swoosh {
+  from {
+    stroke-dashoffset: 280;
+    opacity: 0.4;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes cl-orb-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0.8;
+  }
+}
+
+.cl-bg-drift {
+  animation: cl-bg-drift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.cl-fade-down {
+  animation: cl-fade-down 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cl-fade-up {
+  animation: cl-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cl-card-enter {
+  animation: cl-card-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.cl-panel-swap {
+  animation: cl-panel-swap 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.cl-draw-swoosh {
+  stroke-dasharray: 280;
+  stroke-dashoffset: 0;
+  animation: cl-draw-swoosh 0.9s cubic-bezier(0.16, 1, 0.3, 1) 360ms both;
+}
+
+.cl-orb-float {
+  animation: cl-orb-float 11s ease-in-out infinite;
+}
+
+.cl-delay-1 { animation-delay: 80ms; }
+.cl-delay-2 { animation-delay: 160ms; }
+.cl-delay-3 { animation-delay: 240ms; }
+.cl-delay-4 { animation-delay: 320ms; }
+.cl-delay-5 { animation-delay: 400ms; }
+.cl-delay-6 { animation-delay: 480ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

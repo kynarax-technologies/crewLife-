@@ -4,6 +4,8 @@ import {
   ArrowUpRight,
   Bell,
   CalendarDays,
+  Camera,
+  ChevronDown,
   FileBarChart2,
   LayoutDashboard,
   Lightbulb,
@@ -19,13 +21,15 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { auth, authFetch, logOut } from './lib/firebase';
+import { auth, authFetch, isFirebaseUserVerified, logOut } from './lib/firebase';
 import type { NavSection, WorkspacePayload } from './types/crewlife';
 import { CrewLifeMark } from './components/ui/CrewLifeMark';
 import { CurrencyRateBar } from './components/ui/CurrencyRateBar';
 import { ThemeToggle } from './components/ui/ThemeToggle';
 import { WorkspaceSkeleton } from './components/ui/FeedbackStates';
 import { Modal } from './components/ui/Modal';
+import { UserAvatar } from './components/ui/UserAvatar';
+import { AvatarUploadModal } from './components/ui/AvatarUploadModal';
 import { AuthGate } from './components/AuthGate';
 import { OverviewView } from './components/views/OverviewView';
 import { ExpensesView } from './components/views/ExpensesView';
@@ -58,6 +62,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutDashb
 export default function App() {
   const [fbUser, setFbUser] = useState<FirebaseUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
   const [loadingWs, setLoadingWs] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -67,6 +72,8 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
@@ -100,6 +107,12 @@ export default function App() {
       const res = await authFetch('/api/bootstrap');
       const data = await res.json();
       if (!res.ok) {
+        if (data.code === 'VERIFICATION_REQUIRED') {
+          setIsVerified(false);
+          setWorkspace(null);
+          setAuthError(null);
+          return;
+        }
         throw new Error(data.error || 'Unable to load your workspace.');
       }
       setWorkspace(data);
@@ -122,9 +135,11 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
       setFbUser(user);
+      setIsVerified(isFirebaseUserVerified(user));
       setAuthReady(true);
       if (!user) {
         setWorkspace(null);
+        setAuthError(null);
         setSection('overview');
       }
     });
@@ -132,10 +147,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (fbUser) {
+    if (fbUser && isVerified) {
       refreshWorkspace();
     }
-  }, [fbUser, refreshWorkspace]);
+  }, [fbUser, isVerified, refreshWorkspace]);
+
+  const handleVerified = useCallback(async () => {
+    const current = auth.currentUser;
+    setFbUser(current);
+    setIsVerified(true);
+    setAuthError(null);
+    await refreshWorkspace();
+  }, [refreshWorkspace]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -150,6 +173,16 @@ export default function App() {
 
   if (!authReady) {
     return <WorkspaceSkeleton />;
+  }
+
+  if (fbUser && !isVerified) {
+    return (
+      <AuthGate
+        unverifiedUser={fbUser}
+        onVerified={handleVerified}
+        errorMessage={authError}
+      />
+    );
   }
 
   if (!fbUser || (!workspace && !loadingWs)) {
@@ -202,10 +235,17 @@ export default function App() {
               setSection('overview');
               setSidebarOpen(false);
             }}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2.5 cursor-pointer text-left"
           >
-            <CrewLifeMark size={28} />
-            <span className="font-display text-lg font-bold text-cl-text">CrewLife</span>
+            <CrewLifeMark size={30} />
+            <div>
+              <span className="block font-display text-lg font-bold text-cl-text leading-none">
+                Crew<span className="text-cl-purple">Life</span>
+              </span>
+              <span className="block text-[10px] text-cl-muted mt-0.5 tracking-wide">
+                Plan. Spend. Save. Travel.
+              </span>
+            </div>
           </button>
           <button
             type="button"
@@ -221,42 +261,114 @@ export default function App() {
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
+            const showDividerBefore = item.id === 'settings';
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSection(item.id);
-                  setSidebarOpen(false);
-                }}
-                aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium cursor-pointer ${
-                  active
-                    ? 'bg-cl-plum text-cl-text border border-cl-purple/45'
-                    : 'text-cl-muted hover:text-cl-text hover:bg-cl-elevated/70 border border-transparent'
-                }`}
-              >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cl-purple' : ''}`} />
-                <span className="truncate">{item.label}</span>
-              </button>
+              <div key={item.id}>
+                {showDividerBefore && (
+                  <div className="my-3 mx-2 border-t border-cl-border/60" aria-hidden="true" />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSection(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium cursor-pointer transition-all ${
+                    active
+                      ? 'text-white shadow-[0_10px_24px_-10px_rgba(124,58,237,0.75)]'
+                      : 'text-cl-muted hover:text-cl-text hover:bg-cl-elevated/75'
+                  }`}
+                  style={
+                    active
+                      ? { background: 'linear-gradient(90deg, #6D28D9 0%, #9A60EC 100%)' }
+                      : undefined
+                  }
+                >
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : ''}`} />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              </div>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-cl-border/70 space-y-2.5">
-          <div className="text-xs">
-            <p className="font-medium text-cl-text truncate">{workspace.user.fullName || 'Crew Member'}</p>
-            <p className="text-cl-muted truncate capitalize">
-              {workspace.user.role} · {workspace.user.preferredCurrency}
-            </p>
-          </div>
+        <div className="px-3 pb-4 pt-2 relative">
+          {profileMenuOpen && (
+            <div
+              role="menu"
+              aria-label="Account actions"
+              className="absolute left-3 right-3 bottom-[84px] cl-glass-elevated rounded-2xl p-1.5 shadow-2xl z-50 border border-cl-border"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setAvatarModalOpen(true);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-cl-text hover:bg-cl-elevated cursor-pointer text-left"
+              >
+                <Camera className="w-3.5 h-3.5 text-cl-purple shrink-0" />
+                <span>Change profile photo</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setSection('settings');
+                  setSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-cl-text hover:bg-cl-elevated cursor-pointer text-left"
+              >
+                <Settings className="w-3.5 h-3.5 text-cl-muted shrink-0" />
+                <span>Profile &amp; settings</span>
+              </button>
+              <div className="my-1 border-t border-cl-border/60" aria-hidden="true" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  logOut();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-cl-error hover:bg-cl-error/12 cursor-pointer text-left"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          )}
+
+          {/* Profile Card matching reference UI with circular photo, emerald active dot & dropdown chevron */}
           <button
             type="button"
-            onClick={() => logOut()}
-            className="w-full cl-btn-secondary px-3 py-2 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+            onClick={() => setProfileMenuOpen((o) => !o)}
+            aria-expanded={profileMenuOpen}
+            aria-haspopup="menu"
+            className="w-full rounded-2xl p-3 border border-cl-border/80 bg-cl-elevated/55 hover:border-cl-purple/50 flex items-center gap-2.5 text-left cursor-pointer transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
+            <UserAvatar
+              avatarUrl={workspace.user.avatarUrl || fbUser.photoURL}
+              fullName={workspace.user.fullName}
+              email={workspace.user.email}
+              size="md"
+              showOnlineDot
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-cl-text truncate">
+                {workspace.user.fullName || 'Crew Member'}
+              </p>
+              <p className="text-[11px] text-cl-muted truncate capitalize">
+                {workspace.user.aviationProfession || workspace.user.role}
+              </p>
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 text-cl-muted shrink-0 transition-transform ${
+                profileMenuOpen ? 'rotate-180' : ''
+              }`}
+            />
           </button>
         </div>
       </aside>
@@ -411,7 +523,12 @@ export default function App() {
           )}
           {section === 'reports' && <ReportsView workspace={workspace} />}
           {section === 'settings' && (
-            <SettingsView workspace={workspace} onRefresh={refreshWorkspace} onNotify={notify} />
+            <SettingsView
+              workspace={workspace}
+              onRefresh={refreshWorkspace}
+              onNotify={notify}
+              onOpenAvatarModal={() => setAvatarModalOpen(true)}
+            />
           )}
           {section === 'admin' && workspace.user.role === 'admin' && (
             <AdminView onNotify={notify} />
@@ -621,6 +738,17 @@ export default function App() {
           </div>
         </form>
       </Modal>
+
+      <AvatarUploadModal
+        open={avatarModalOpen}
+        onClose={() => setAvatarModalOpen(false)}
+        avatarUrl={workspace.user.avatarUrl || fbUser.photoURL || ''}
+        fullName={workspace.user.fullName}
+        email={workspace.user.email}
+        hasProviderPhoto={Boolean(fbUser.photoURL)}
+        onUpdated={refreshWorkspace}
+        onNotify={notify}
+      />
 
       {/* Non-intrusive toast */}
       {toast && (

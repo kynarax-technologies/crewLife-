@@ -1,17 +1,24 @@
 import { useState } from 'react';
-import { Download, Moon, Plus, Sun, Trash2 } from 'lucide-react';
+import { Camera, Download, Moon, Plus, Sun, Trash2 } from 'lucide-react';
 import type { WorkspacePayload } from '../../types/crewlife';
 import { authFetch, logOut } from '../../lib/firebase';
 import { useTheme } from '../../lib/theme';
 import { ConfirmDialog } from '../ui/Modal';
+import { UserAvatar } from '../ui/UserAvatar';
 
 interface SettingsViewProps {
   workspace: WorkspacePayload;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, type?: 'success' | 'error') => void;
+  onOpenAvatarModal?: () => void;
 }
 
-export function SettingsView({ workspace, onRefresh, onNotify }: SettingsViewProps) {
+export function SettingsView({
+  workspace,
+  onRefresh,
+  onNotify,
+  onOpenAvatarModal,
+}: SettingsViewProps) {
   const { user } = workspace;
   const { theme, setTheme } = useTheme();
   const [fullName, setFullName] = useState(user.fullName);
@@ -181,8 +188,34 @@ export function SettingsView({ workspace, onRefresh, onNotify }: SettingsViewPro
       </section>
 
       {/* Profile Form */}
-      <form onSubmit={handleSaveProfile} className="cl-glass rounded-2xl p-6 space-y-4">
-        <h2 className="text-base font-semibold text-cl-text">Profile & preferences</h2>
+      <form onSubmit={handleSaveProfile} className="cl-glass rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-cl-border/60">
+          <div className="flex items-center gap-4">
+            <UserAvatar
+              avatarUrl={user.avatarUrl}
+              fullName={user.fullName}
+              email={user.email}
+              size="lg"
+              showOnlineDot
+            />
+            <div>
+              <h2 className="text-base font-semibold text-cl-text">Profile & preferences</h2>
+              <p className="text-xs text-cl-muted mt-0.5">
+                Your photo syncs automatically from your sign-in account or you can upload a custom picture.
+              </p>
+            </div>
+          </div>
+          {onOpenAvatarModal && (
+            <button
+              type="button"
+              onClick={onOpenAvatarModal}
+              className="cl-btn-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5 text-cl-purple" />
+              <span>Change photo</span>
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-cl-muted mb-1">Full name</label>

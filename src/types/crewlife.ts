@@ -31,6 +31,7 @@ export interface UserProfile {
   timezone: string;
   aviationProfession: string;
   airline: string;
+  avatarUrl: string;
   notificationPrefs: NotificationPrefs;
   createdAt: string;
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   ArrowRight,
   BarChart3,
@@ -20,6 +21,11 @@ import {
 import { CrewLifeMark } from './ui/CrewLifeMark';
 import { ThemeToggle } from './ui/ThemeToggle';
 import { Modal } from './ui/Modal';
+import { VerifyAccountPanel } from './auth/VerifyAccountPanel';
+import {
+  evaluatePasswordStrength,
+  validateEmailAddress,
+} from '../lib/authValidation';
 import {
   resetPasswordEmail,
   signInWithEmail,
@@ -30,10 +36,14 @@ import { useTheme } from '../lib/theme';
 
 interface AuthGateProps {
   errorMessage?: string | null;
+  unverifiedUser?: User | null;
+  onVerified?: () => Promise<void> | void;
 }
 
 type AuthMode = 'signin' | 'signup' | 'reset';
 type LangCode = 'EN' | 'FR' | 'ES';
+
+const PORTAL_CREW_BG = '/src/assets/images/crew_portal_bg_1797718827518.jpg';
 
 const COPY: Record<
   LangCode,
@@ -57,6 +67,7 @@ const COPY: Record<
     namePlaceholder: string;
     emailPlaceholder: string;
     passwordPlaceholder: string;
+    confirmPasswordPlaceholder: string;
     rememberMe: string;
     forgotPassword: string;
     signInBtn: string;
@@ -94,12 +105,13 @@ const COPY: Record<
     welcomeTitle: 'Welcome Back!',
     welcomeSub: 'Sign in to continue your journey',
     signupTitle: 'Create Account',
-    signupSub: 'Start your personal CrewLife workspace',
+    signupSub: 'Sign up & verify with email or SMS code',
     resetTitle: 'Reset Password',
     resetSub: 'We’ll email you a secure reset link',
     namePlaceholder: 'Full name',
     emailPlaceholder: 'Email address',
     passwordPlaceholder: 'Password',
+    confirmPasswordPlaceholder: 'Confirm password',
     rememberMe: 'Remember me',
     forgotPassword: 'Forgot password?',
     signInBtn: 'Sign In',
@@ -136,12 +148,13 @@ const COPY: Record<
     welcomeTitle: 'Bon retour !',
     welcomeSub: 'Connectez-vous pour continuer',
     signupTitle: 'Créer un compte',
-    signupSub: 'Ouvrez votre espace CrewLife privé',
+    signupSub: 'Inscription vérifiée par e-mail ou SMS',
     resetTitle: 'Mot de passe oublié',
     resetSub: 'Nous vous enverrons un lien sécurisé',
     namePlaceholder: 'Nom complet',
     emailPlaceholder: 'Adresse e-mail',
     passwordPlaceholder: 'Mot de passe',
+    confirmPasswordPlaceholder: 'Confirmer le mot de passe',
     rememberMe: 'Se souvenir de moi',
     forgotPassword: 'Mot de passe oublié ?',
     signInBtn: 'Se connecter',
@@ -178,12 +191,13 @@ const COPY: Record<
     welcomeTitle: '¡Bienvenido de nuevo!',
     welcomeSub: 'Inicia sesión para continuar tu viaje',
     signupTitle: 'Crear cuenta',
-    signupSub: 'Abre tu espacio privado de CrewLife',
+    signupSub: 'Regístrate y verifica por correo o SMS',
     resetTitle: 'Restablecer clave',
     resetSub: 'Te enviaremos un enlace seguro',
     namePlaceholder: 'Nombre completo',
     emailPlaceholder: 'Correo electrónico',
     passwordPlaceholder: 'Contraseña',
+    confirmPasswordPlaceholder: 'Confirmar contraseña',
     rememberMe: 'Recordarme',
     forgotPassword: '¿Olvidaste tu contraseña?',
     signInBtn: 'Iniciar sesión',
@@ -202,27 +216,52 @@ const COPY: Record<
 };
 
 function friendlyAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code ?? '';
   const msg = err instanceof Error ? err.message : String(err);
-  if (msg.includes('popup-closed-by-user')) {
+
+  if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
     return 'Sign-in window was closed before completing. Please try again.';
   }
-  if (msg.includes('invalid-credential') || msg.includes('wrong-password') || msg.includes('user-not-found')) {
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found' ||
+    msg.includes('invalid-credential')
+  ) {
     return 'Incorrect email address or password. Please check and try again.';
   }
-  if (msg.includes('invalid-email')) {
+  if (code === 'auth/invalid-email' || msg.includes('invalid-email')) {
     return 'Please enter a valid email address.';
   }
-  if (msg.includes('email-already-in-use')) {
-    return 'An account with this email already exists. Try signing in instead.';
+  if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use')) {
+    return 'An account with this email already exists. Try signing in or resetting your password.';
   }
-  if (msg.includes('weak-password')) {
-    return 'Please choose a password with at least 6 characters.';
+  if (code === 'auth/weak-password' || msg.includes('weak-password')) {
+    return 'Please choose a stronger password (at least 8 characters with letters and numbers).';
   }
-  if (msg.includes('too-many-requests')) {
-    return 'Too many attempts right now. Please wait a moment and try again.';
+  if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
+    return 'Too many attempts right now. Please wait a minute and try again.';
   }
-  if (msg.includes('operation-not-allowed')) {
-    return 'Email/password sign-in isn’t enabled yet for this project. Please continue with Google.';
+  if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+    return 'This sign-in or verification method is not enabled yet in Firebase Console. Please enable Email/Password (or Phone) under Authentication → Sign-in method, or continue with Google.';
+  }
+  if (code === 'auth/billing-not-enabled' || msg.includes('billing-not-enabled')) {
+    return 'SMS phone verification requires the Blaze plan in Firebase Console. Please verify using Email Link instead.';
+  }
+  if (code === 'auth/invalid-phone-number') {
+    return 'That phone number format looks invalid. Include your country code and try again.';
+  }
+  if (code === 'auth/invalid-verification-code') {
+    return 'That 6-digit code does not match. Please double-check your SMS and try again.';
+  }
+  if (code === 'auth/code-expired') {
+    return 'That verification code expired. Please tap Resend SMS code for a new one.';
+  }
+  if (code === 'auth/credential-already-in-use' || code === 'auth/account-exists-with-different-credential') {
+    return 'That phone number is already linked to another account. Please use a different number or verify by email.';
+  }
+  if (code === 'auth/captcha-check-failed' || code === 'auth/invalid-app-credential') {
+    return 'Security verification could not complete on this domain. Confirm this host is added to Authorized domains in Firebase Console, or verify using Email Link.';
   }
   return msg || 'Unable to complete sign-in. Please try again.';
 }
@@ -252,7 +291,7 @@ function GoogleMark() {
 
 const FEATURE_ICONS = [Wallet, BarChart3, Plane, CalendarCheck2, Sparkles];
 
-export function AuthGate({ errorMessage }: AuthGateProps) {
+export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -264,8 +303,10 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [resetCooldown, setResetCooldown] = useState(0);
 
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -274,11 +315,20 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
 
   const t = COPY[lang];
   const displayError = localError || errorMessage;
+  const pwdStrength = evaluatePasswordStrength(password);
+
+  useEffect(() => {
+    if (resetCooldown <= 0) return;
+    const id = window.setInterval(() => setResetCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [resetCooldown]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setLocalError(null);
     setStatusMessage(null);
+    setPassword('');
+    setConfirmPassword('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -286,13 +336,45 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
     setLocalError(null);
     setStatusMessage(null);
 
-    if (!email.trim()) {
-      setLocalError('Please enter your email address.');
+    if (!validateEmailAddress(email)) {
+      setLocalError('Please enter a valid email address.');
       return;
     }
 
-    if (mode !== 'reset' && password.length < 6) {
-      setLocalError('Password must be at least 6 characters.');
+    if (mode === 'reset') {
+      if (resetCooldown > 0) return;
+      setBusy(true);
+      try {
+        await resetPasswordEmail(email);
+        setResetCooldown(60);
+        setStatusMessage(
+          'If an account exists for that email, a password reset link is on its way. Please check your inbox and spam folder.',
+        );
+      } catch (err) {
+        setLocalError(friendlyAuthError(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (mode === 'signup') {
+      if (!fullName.trim()) {
+        setLocalError('Please enter your full name.');
+        return;
+      }
+      if (!pwdStrength.checks.minLength || pwdStrength.score < 2) {
+        setLocalError(
+          'Please use at least 8 characters and include a mix of letters, numbers, or a symbol.',
+        );
+        return;
+      }
+      if (password !== confirmPassword) {
+        setLocalError('Passwords do not match. Please re-enter to confirm.');
+        return;
+      }
+    } else if (password.length < 6) {
+      setLocalError('Please enter your password.');
       return;
     }
 
@@ -300,11 +382,13 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
     try {
       if (mode === 'signin') {
         await signInWithEmail(email, password, rememberMe);
-      } else if (mode === 'signup') {
-        await signUpWithEmail(email, password, fullName, rememberMe);
       } else {
-        await resetPasswordEmail(email);
-        setStatusMessage('If an account exists for that email, a reset link is on its way.');
+        const res = await signUpWithEmail(email, password, fullName, rememberMe);
+        if (!res.verificationEmailSent && res.verificationEmailError) {
+          setStatusMessage(
+            'Account created. You can resend the verification email or verify using a 6-digit SMS code.',
+          );
+        }
       }
     } catch (err) {
       setLocalError(friendlyAuthError(err));
@@ -326,127 +410,74 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
     }
   };
 
+  const inputCls = isDark
+    ? 'bg-[#120A2A]/78 border-[#6E5F92]/55 text-white placeholder:text-[#A99EC4] focus:border-[#A774F2]'
+    : 'bg-[#F8F6FC] border-[#D3C8EA] text-[#1A122E] placeholder:text-[#786D91] focus:border-[#783AD6]';
+
+  const strengthColor =
+    pwdStrength.score === 4
+      ? 'bg-[#42C99A]'
+      : pwdStrength.score === 3
+        ? 'bg-[#7CE0BD]'
+        : pwdStrength.score === 2
+          ? 'bg-[#F2B95D]'
+          : 'bg-[#F07183]';
+
   return (
     <div
       className={`relative min-h-screen w-full overflow-x-clip flex flex-col ${
         isDark ? 'bg-[#080414] text-[#F5F1FC]' : 'bg-[#F3EEFB] text-[#1A122E]'
       }`}
     >
-      {/* Atmospheric aviation twilight background (pure vector + gradients — sharp at every viewport) */}
+      {/* Full-bleed twilight airport background with poised cabin crew member + gentle motion */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        {/* Sky twilight gradient */}
+        <img
+          src={PORTAL_CREW_BG}
+          alt=""
+          className={`cl-bg-drift absolute inset-0 w-full h-full object-cover object-[50%_38%] lg:object-[42%_50%] ${
+            isDark ? 'opacity-90' : 'opacity-45 saturate-90'
+          }`}
+        />
+
+        {/* Atmospheric contrast & brand-harmony scrims */}
         <div
           className="absolute inset-0"
           style={{
             background: isDark
-              ? 'radial-gradient(ellipse 68% 58% at 54% 48%, rgba(168, 94, 212, 0.34) 0%, rgba(92, 43, 158, 0.24) 36%, rgba(18, 9, 44, 0.85) 72%, #080414 100%), radial-gradient(ellipse 52% 28% at 45% 69%, rgba(249, 216, 161, 0.24) 0%, rgba(196, 114, 168, 0.14) 48%, transparent 78%), linear-gradient(155deg, #070313 0%, #140A33 46%, #231147 78%, #0E0721 100%)'
-              : 'radial-gradient(ellipse 70% 56% at 52% 46%, rgba(154, 96, 236, 0.2) 0%, rgba(232, 220, 250, 0.65) 55%, #F3EEFB 100%), radial-gradient(ellipse 52% 30% at 42% 72%, rgba(249, 216, 161, 0.34) 0%, transparent 72%), linear-gradient(155deg, #F8F5FD 0%, #ECE4FA 55%, #E4DAF7 100%)',
+              ? 'linear-gradient(96deg, rgba(8, 4, 22, 0.9) 0%, rgba(16, 8, 42, 0.62) 34%, rgba(28, 12, 62, 0.28) 54%, rgba(12, 6, 30, 0.72) 76%, rgba(8, 4, 20, 0.92) 100%), linear-gradient(180deg, rgba(8, 4, 22, 0.72) 0%, rgba(12, 6, 30, 0.14) 36%, rgba(12, 6, 30, 0.16) 72%, rgba(8, 4, 20, 0.88) 100%)'
+              : 'linear-gradient(96deg, rgba(246, 242, 253, 0.94) 0%, rgba(243, 238, 251, 0.8) 38%, rgba(235, 226, 250, 0.56) 56%, rgba(243, 238, 251, 0.88) 80%, rgba(246, 242, 253, 0.96) 100%), linear-gradient(180deg, rgba(246, 242, 253, 0.82) 0%, rgba(246, 242, 253, 0.32) 45%, rgba(246, 242, 253, 0.86) 100%)',
           }}
         />
 
-        {/* Sculpted sweeping purple orbital ribbons matching the portal aesthetic */}
+        {/* Subtle sculpted purple orbital ribbons echoing the brand arc */}
         <svg
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 w-full h-full"
+          className="absolute inset-0 w-full h-full cl-orb-float"
         >
           <defs>
             <linearGradient id="cl-ribbon-top" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor={isDark ? '#6D28D9' : '#9A60EC'} stopOpacity={isDark ? '0.45' : '0.18'} />
-              <stop offset="100%" stopColor={isDark ? '#1E0D42' : '#DDD0F7'} stopOpacity="0.05" />
+              <stop offset="0%" stopColor={isDark ? '#7C3AED' : '#9A60EC'} stopOpacity={isDark ? '0.36' : '0.16'} />
+              <stop offset="100%" stopColor={isDark ? '#1E0D42' : '#DDD0F7'} stopOpacity="0.02" />
             </linearGradient>
             <linearGradient id="cl-ribbon-br" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stopColor={isDark ? '#7C3AED' : '#9A60EC'} stopOpacity={isDark ? '0.52' : '0.22'} />
-              <stop offset="100%" stopColor={isDark ? '#3B1D7A' : '#CFC0F2'} stopOpacity="0.06" />
-            </linearGradient>
-            <linearGradient id="cl-contrail" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stopColor="#F9D8A1" stopOpacity="0" />
-              <stop offset="65%" stopColor="#F9D8A1" stopOpacity={isDark ? '0.48' : '0.35'} />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity={isDark ? '0.7' : '0.45'} />
+              <stop offset="0%" stopColor={isDark ? '#8B5CF6' : '#9A60EC'} stopOpacity={isDark ? '0.45' : '0.2'} />
+              <stop offset="100%" stopColor={isDark ? '#3B1D7A' : '#CFC0F2'} stopOpacity="0.03" />
             </linearGradient>
           </defs>
-
-          {/* Upper sweeping orbital wave */}
           <path
-            d="M410 -40 C580 180, 810 190, 1080 -30 L1080 -80 L410 -80 Z"
+            d="M440 -40 C600 165, 830 175, 1100 -30 L1100 -80 L440 -80 Z"
             fill="url(#cl-ribbon-top)"
           />
           <path
-            d="M520 -20 C670 140, 870 135, 1060 -20"
-            fill="none"
-            stroke={isDark ? 'rgba(192,155,255,0.28)' : 'rgba(120,58,214,0.18)'}
-            strokeWidth="1.5"
-          />
-
-          {/* Bottom-right sculpted ribbon */}
-          <path
-            d="M1190 920 C1250 760, 1345 660, 1460 580 L1460 920 Z"
+            d="M1195 920 C1255 765, 1345 660, 1460 580 L1460 920 Z"
             fill="url(#cl-ribbon-br)"
           />
-
-          {/* Desktop-only ascending flight contrail and airliner so mobile hero text stays spotless */}
-          <g className="hidden lg:block">
-            <path
-              d="M650 540 Q745 450, 820 355"
-              fill="none"
-              stroke="url(#cl-contrail)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-
-            <g
-              transform="translate(595 255) rotate(12) scale(0.92)"
-              opacity={isDark ? '0.42' : '0.26'}
-              fill={isDark ? '#F5F1FC' : '#3B1D7A'}
-            >
-              {/* Fuselage */}
-              <path d="M20 52 C60 44, 145 35, 200 33 C218 32, 232 37, 234 42 C230 48, 212 52, 185 55 C120 62, 55 62, 20 52 Z" />
-              {/* Main near wing */}
-              <path d="M122 50 L62 118 L76 122 L152 54 Z" />
-              {/* Far wing */}
-              <path d="M135 38 L108 -10 L118 -12 L158 36 Z" opacity="0.7" />
-              {/* Vertical stabilizer */}
-              <path d="M36 49 L8 12 L22 10 L58 46 Z" />
-              {/* Horizontal stabilizer */}
-              <path d="M34 56 L12 72 L24 75 L50 57 Z" />
-            </g>
-          </g>
-
-          {/* Panoramic airport terminal glass mullions at bottom */}
-          <g stroke={isDark ? 'rgba(185,177,201,0.14)' : 'rgba(91,80,116,0.14)'} strokeWidth="2">
-            <line x1="0" y1="735" x2="960" y2="570" />
-            <line x1="160" y1="708" x2="180" y2="900" />
-            <line x1="365" y1="673" x2="395" y2="900" />
-            <line x1="575" y1="636" x2="615" y2="900" />
-            <line x1="785" y1="600" x2="835" y2="900" />
-          </g>
-
-          {/* Soft distant control tower silhouette (desktop-only) */}
-          <g
-            className="hidden lg:block"
-            transform="translate(730 618)"
-            fill={isDark ? 'rgba(15, 8, 36, 0.55)' : 'rgba(91, 80, 116, 0.14)'}
-          >
-            <rect x="14" y="28" width="12" height="90" />
-            <polygon points="4,16 36,16 30,29 10,29" />
-            <rect x="8" y="8" width="24" height="8" rx="1" />
-            <line x1="20" y1="0" x2="20" y2="8" stroke="currentColor" strokeWidth="2" />
-          </g>
         </svg>
-
-        {/* Bottom horizon atmospheric wash */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-56"
-          style={{
-            background: isDark
-              ? 'linear-gradient(to top, rgba(8, 4, 20, 0.92), rgba(22, 10, 50, 0.25), transparent)'
-              : 'linear-gradient(to top, rgba(243, 238, 251, 0.95), rgba(236, 228, 250, 0.2), transparent)',
-          }}
-        />
       </div>
 
       {/* Top Navigation Bar */}
-      <header className="relative z-20 w-full max-w-[1360px] mx-auto px-5 sm:px-10 pt-5 sm:pt-7 pb-3 flex items-center justify-between gap-4">
+      <header className="cl-fade-down relative z-20 w-full max-w-[1360px] mx-auto px-5 sm:px-10 pt-5 sm:pt-7 pb-3 flex items-center justify-between gap-4">
         <a href="#top" className="flex items-center gap-3 whitespace-nowrap shrink-0">
           <CrewLifeMark size={38} />
           <span className="font-display text-[22px] sm:text-[26px] font-bold tracking-tight leading-none">
@@ -460,7 +491,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
             type="button"
             onClick={() => setHelpOpen(true)}
             className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer ${
-              isDark ? 'text-[#E5DEF5] hover:text-white' : 'text-[#3F3559] hover:text-[#1A122E]'
+              isDark ? 'text-[#EAE4F8] hover:text-white' : 'text-[#3F3559] hover:text-[#1A122E]'
             }`}
           >
             <span className="hidden sm:inline">{t.needHelp}</span>
@@ -469,7 +500,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
 
           <span
             className={`hidden sm:inline-block h-4 w-px ${
-              isDark ? 'bg-white/20' : 'bg-[#6E5F92]/25'
+              isDark ? 'bg-white/25' : 'bg-[#6E5F92]/25'
             }`}
             aria-hidden="true"
           />
@@ -481,7 +512,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
               aria-expanded={langOpen}
               aria-label="Select language"
               className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap cursor-pointer ${
-                isDark ? 'text-[#E5DEF5] hover:text-white' : 'text-[#3F3559] hover:text-[#1A122E]'
+                isDark ? 'text-[#EAE4F8] hover:text-white' : 'text-[#3F3559] hover:text-[#1A122E]'
               }`}
             >
               <Globe className="w-4 h-4" />
@@ -490,7 +521,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
             </button>
 
             {langOpen && (
-              <div className="absolute right-0 mt-2 w-28 cl-glass-elevated rounded-xl p-1.5 shadow-xl z-40">
+              <div className="cl-panel-swap absolute right-0 mt-2 w-28 cl-glass-elevated rounded-xl p-1.5 shadow-xl z-40">
                 {(['EN', 'FR', 'ES'] as LangCode[]).map((code) => (
                   <button
                     key={code}
@@ -529,12 +560,12 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
           <section className="lg:col-span-7 flex flex-col justify-center">
             <h1
               className={`font-display text-[38px] sm:text-[52px] xl:text-[60px] font-bold leading-[1.08] tracking-[-0.02em] ${
-                isDark ? 'text-white' : 'text-[#1A122E]'
+                isDark ? 'text-white drop-shadow-[0_2px_18px_rgba(8,4,22,0.55)]' : 'text-[#1A122E]'
               }`}
             >
-              <span className="block">{t.heroLine1}</span>
-              <span className="block">{t.heroLine2}</span>
-              <span className="block">
+              <span className="block cl-fade-up cl-delay-1">{t.heroLine1}</span>
+              <span className="block cl-fade-up cl-delay-2">{t.heroLine2}</span>
+              <span className="block cl-fade-up cl-delay-3">
                 {t.heroLine3}{' '}
                 <span
                   className={`relative inline-block ${
@@ -554,6 +585,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
                       stroke={isDark ? '#9A60EC' : '#D99E3D'}
                       strokeWidth="4.5"
                       strokeLinecap="round"
+                      className="cl-draw-swoosh"
                     />
                   </svg>
                 </span>
@@ -561,8 +593,8 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
             </h1>
 
             <p
-              className={`mt-7 text-base sm:text-lg leading-relaxed max-w-[440px] ${
-                isDark ? 'text-[#DDD5EE]' : 'text-[#4B4065]'
+              className={`cl-fade-up cl-delay-4 mt-7 text-base sm:text-lg leading-relaxed max-w-[440px] ${
+                isDark ? 'text-[#ECE6F8] drop-shadow-[0_1px_10px_rgba(8,4,22,0.75)]' : 'text-[#3F3559]'
               }`}
             >
               {t.heroDesc}
@@ -572,23 +604,33 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
             <div className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-4 sm:grid sm:grid-cols-5 sm:gap-4 max-w-[540px] mx-auto sm:mx-0">
               {t.features.map((label, idx) => {
                 const Icon = FEATURE_ICONS[idx];
+                const delayCls =
+                  idx === 0
+                    ? 'cl-delay-2'
+                    : idx === 1
+                      ? 'cl-delay-3'
+                      : idx === 2
+                        ? 'cl-delay-4'
+                        : idx === 3
+                          ? 'cl-delay-5'
+                          : 'cl-delay-6';
                 return (
                   <div
                     key={label}
-                    className="w-[88px] sm:w-auto flex flex-col items-center text-center gap-2"
+                    className={`cl-fade-up ${delayCls} w-[88px] sm:w-auto flex flex-col items-center text-center gap-2 group`}
                   >
                     <div
-                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center backdrop-blur-md border ${
+                      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center backdrop-blur-md border transition-all duration-300 group-hover:-translate-y-1 ${
                         isDark
-                          ? 'bg-[#2C1856]/65 border-[#9A60EC]/35 text-[#F9D8A1]'
-                          : 'bg-white/75 border-[#9A60EC]/25 text-[#6D3DC4] shadow-sm'
+                          ? 'bg-[#25144A]/72 border-[#9A60EC]/40 text-[#F9D8A1] group-hover:border-[#F9D8A1]/65 group-hover:bg-[#321A63]/85'
+                          : 'bg-white/84 border-[#9A60EC]/28 text-[#6D3DC4] shadow-sm group-hover:border-[#783AD6]/55'
                       }`}
                     >
                       <Icon className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={1.75} />
                     </div>
                     <span
                       className={`text-[11px] sm:text-xs font-medium leading-tight whitespace-pre-line ${
-                        isDark ? 'text-[#E8E2F6]' : 'text-[#2F2548]'
+                        isDark ? 'text-[#F2EEFC] drop-shadow-[0_1px_6px_rgba(8,4,22,0.85)]' : 'text-[#2F2548]'
                       }`}
                     >
                       {label}
@@ -599,282 +641,344 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
             </div>
           </section>
 
-          {/* Right Frosted Sign-In / Sign-Up Card */}
+          {/* Right Frosted Auth / Verification Card */}
           <section className="lg:col-span-5 flex justify-center lg:justify-end">
             <div
-              className={`w-full max-w-[440px] rounded-[28px] p-6 sm:p-9 backdrop-blur-xl border ${
+              className={`cl-card-enter w-full max-w-[440px] rounded-[28px] p-6 sm:p-8 backdrop-blur-2xl border ${
                 isDark
-                  ? 'bg-[#1D123D]/72 border-[#8B62D6]/40 shadow-[0_28px_70px_-20px_rgba(4,2,14,0.85)]'
-                  : 'bg-white/88 border-[#9A60EC]/25 shadow-[0_28px_60px_-24px_rgba(62,32,120,0.22)]'
+                  ? 'bg-[#190F35]/80 border-[#8B62D6]/45 shadow-[0_32px_80px_-20px_rgba(4,2,14,0.9)]'
+                  : 'bg-white/90 border-[#9A60EC]/28 shadow-[0_28px_60px_-24px_rgba(62,32,120,0.22)]'
               }`}
             >
               {/* Card Brand Lockup */}
               <div className="flex items-center justify-center gap-2.5 mb-5">
-                <CrewLifeMark size={40} />
+                <CrewLifeMark size={38} />
                 <span className="font-display text-2xl sm:text-[26px] font-bold tracking-tight leading-none">
                   <span className={isDark ? 'text-white' : 'text-[#1A122E]'}>Crew</span>
                   <span className={isDark ? 'text-[#9A60EC]' : 'text-[#6D3DC4]'}>Life</span>
                 </span>
               </div>
 
-              <div className="text-center mb-6">
-                <h2
-                  className={`font-display text-2xl sm:text-[28px] font-bold tracking-tight ${
-                    isDark ? 'text-white' : 'text-[#1A122E]'
-                  }`}
-                >
-                  {mode === 'signin'
-                    ? t.welcomeTitle
-                    : mode === 'signup'
-                      ? t.signupTitle
-                      : t.resetTitle}
-                </h2>
-                <p
-                  className={`mt-1.5 text-sm ${
-                    isDark ? 'text-[#D6CEE8]' : 'text-[#5B5074]'
-                  }`}
-                >
-                  {mode === 'signin'
-                    ? t.welcomeSub
-                    : mode === 'signup'
-                      ? t.signupSub
-                      : t.resetSub}
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-                {mode === 'signup' && (
-                  <div className="relative">
-                    <UserIcon
-                      className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                        isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
-                      }`}
-                    />
-                    <input
-                      type="text"
-                      autoComplete="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder={t.namePlaceholder}
-                      aria-label={t.namePlaceholder}
-                      className={`w-full rounded-xl pl-10 pr-4 py-3 text-sm border outline-none transition-colors ${
-                        isDark
-                          ? 'bg-[#120A2A]/75 border-[#6E5F92]/50 text-white placeholder:text-[#A99EC4] focus:border-[#A774F2]'
-                          : 'bg-[#F8F6FC] border-[#D3C8EA] text-[#1A122E] placeholder:text-[#786D91] focus:border-[#783AD6]'
-                      }`}
-                    />
-                  </div>
-                )}
-
-                <div className="relative">
-                  <Mail
-                    className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                      isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
-                    }`}
-                  />
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t.emailPlaceholder}
-                    aria-label={t.emailPlaceholder}
-                    className={`w-full rounded-xl pl-10 pr-4 py-3 text-sm border outline-none transition-colors ${
-                      isDark
-                        ? 'bg-[#120A2A]/75 border-[#6E5F92]/50 text-white placeholder:text-[#A99EC4] focus:border-[#A774F2]'
-                        : 'bg-[#F8F6FC] border-[#D3C8EA] text-[#1A122E] placeholder:text-[#786D91] focus:border-[#783AD6]'
-                    }`}
-                  />
-                </div>
-
-                {mode !== 'reset' && (
-                  <div className="relative">
-                    <Lock
-                      className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-                        isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
-                      }`}
-                    />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={t.passwordPlaceholder}
-                      aria-label={t.passwordPlaceholder}
-                      className={`w-full rounded-xl pl-10 pr-11 py-3 text-sm border outline-none transition-colors ${
-                        isDark
-                          ? 'bg-[#120A2A]/75 border-[#6E5F92]/50 text-white placeholder:text-[#A99EC4] focus:border-[#A774F2]'
-                          : 'bg-[#F8F6FC] border-[#D3C8EA] text-[#1A122E] placeholder:text-[#786D91] focus:border-[#783AD6]'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className={`p-1.5 rounded-lg absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer ${
-                        isDark
-                          ? 'text-[#C4BADB] hover:text-white'
-                          : 'text-[#6F618F] hover:text-[#1A122E]'
+              {unverifiedUser && onVerified ? (
+                <VerifyAccountPanel
+                  user={unverifiedUser}
+                  isDark={isDark}
+                  onVerified={onVerified}
+                  externalError={errorMessage}
+                  friendlyError={friendlyAuthError}
+                />
+              ) : (
+                <div key={mode} className="cl-panel-swap">
+                  <div className="text-center mb-5">
+                    <h2
+                      className={`font-display text-2xl sm:text-[27px] font-bold tracking-tight ${
+                        isDark ? 'text-white' : 'text-[#1A122E]'
                       }`}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                )}
-
-                {mode === 'signin' && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
-                    <label
-                      className={`inline-flex items-center gap-2 cursor-pointer select-none ${
-                        isDark ? 'text-[#E3DCF3]' : 'text-[#3F3559]'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded accent-[#9A60EC]"
-                      />
-                      <span>{t.rememberMe}</span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('reset')}
-                      className={`font-medium hover:underline cursor-pointer ${
-                        isDark ? 'text-[#C195FF]' : 'text-[#6D3DC4]'
-                      }`}
-                    >
-                      {t.forgotPassword}
-                    </button>
-                  </div>
-                )}
-
-                {displayError && (
-                  <div
-                    role="alert"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs border ${
-                      isDark
-                        ? 'border-[#F07183]/50 bg-[#F07183]/12 text-[#FFD6DC]'
-                        : 'border-[#C22B45]/35 bg-[#C22B45]/8 text-[#8F192D]'
-                    }`}
-                  >
-                    {displayError}
-                  </div>
-                )}
-
-                {statusMessage && (
-                  <div
-                    role="status"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs border ${
-                      isDark
-                        ? 'border-[#42C99A]/45 bg-[#42C99A]/12 text-[#C8F7E6]'
-                        : 'border-[#168661]/35 bg-[#42C99A]/12 text-[#0E5E43]'
-                    }`}
-                  >
-                    {statusMessage}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busy || googleBusy}
-                  className="w-full py-3 px-5 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-60 shadow-[0_12px_28px_-10px_rgba(154,96,236,0.7)] hover:brightness-110"
-                  style={{
-                    background: 'linear-gradient(90deg, #7C3AED 0%, #9A60EC 55%, #B478F5 100%)',
-                  }}
-                >
-                  <span>
-                    {busy
-                      ? 'Please wait…'
-                      : mode === 'signin'
-                        ? t.signInBtn
+                      {mode === 'signin'
+                        ? t.welcomeTitle
                         : mode === 'signup'
-                          ? t.signUpBtn
-                          : t.resetBtn}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-
-              {mode !== 'reset' && (
-                <>
-                  <div className="my-5 flex items-center gap-3 text-xs">
-                    <span
-                      className={`flex-1 h-px ${isDark ? 'bg-white/15' : 'bg-[#6E5F92]/20'}`}
-                    />
-                    <span className={isDark ? 'text-[#C4BADB]' : 'text-[#5B5074]'}>
-                      {t.orDivider}
-                    </span>
-                    <span
-                      className={`flex-1 h-px ${isDark ? 'bg-white/15' : 'bg-[#6E5F92]/20'}`}
-                    />
+                          ? t.signupTitle
+                          : t.resetTitle}
+                    </h2>
+                    <p className={`mt-1.5 text-sm ${isDark ? 'text-[#D6CEE8]' : 'text-[#5B5074]'}`}>
+                      {mode === 'signin'
+                        ? t.welcomeSub
+                        : mode === 'signup'
+                          ? t.signupSub
+                          : t.resetSub}
+                    </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleGoogleSignIn}
-                    disabled={googleBusy || busy}
-                    className={`w-full py-3 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 border transition-colors cursor-pointer disabled:opacity-60 ${
-                      isDark
-                        ? 'bg-[#120A2A]/55 border-[#7A6A9E]/55 text-white hover:bg-[#241449]/75 hover:border-[#A774F2]'
-                        : 'bg-white border-[#CFC3E8] text-[#1A122E] hover:bg-[#F3EEFB]'
-                    }`}
-                  >
-                    <GoogleMark />
-                    <span>{googleBusy ? 'Connecting…' : t.googleBtn}</span>
-                  </button>
-                </>
-              )}
+                  <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+                    {mode === 'signup' && (
+                      <div className="relative">
+                        <UserIcon
+                          className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                            isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          autoComplete="name"
+                          required
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder={t.namePlaceholder}
+                          aria-label={t.namePlaceholder}
+                          className={`w-full rounded-xl pl-10 pr-4 py-3 text-sm border outline-none transition-colors ${inputCls}`}
+                        />
+                      </div>
+                    )}
 
-              <p
-                className={`mt-5 text-center text-xs sm:text-[13px] ${
-                  isDark ? 'text-[#D6CEE8]' : 'text-[#5B5074]'
-                }`}
-              >
-                {mode === 'signin' ? (
-                  <>
-                    {t.noAccount}{' '}
+                    <div className="relative">
+                      <Mail
+                        className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                          isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
+                        }`}
+                      />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={t.emailPlaceholder}
+                        aria-label={t.emailPlaceholder}
+                        className={`w-full rounded-xl pl-10 pr-4 py-3 text-sm border outline-none transition-colors ${inputCls}`}
+                      />
+                    </div>
+
+                    {mode !== 'reset' && (
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Lock
+                            className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                              isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
+                            }`}
+                          />
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder={t.passwordPlaceholder}
+                            aria-label={t.passwordPlaceholder}
+                            className={`w-full rounded-xl pl-10 pr-11 py-3 text-sm border outline-none transition-colors ${inputCls}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((s) => !s)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            className={`p-1.5 rounded-lg absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer ${
+                              isDark
+                                ? 'text-[#C4BADB] hover:text-white'
+                                : 'text-[#6F618F] hover:text-[#1A122E]'
+                            }`}
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+
+                        {mode === 'signup' && password.length > 0 && (
+                          <div className="px-0.5 space-y-1.5" aria-live="polite">
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {[1, 2, 3, 4].map((seg) => (
+                                <span
+                                  key={seg}
+                                  className={`h-1 rounded-full transition-colors ${
+                                    pwdStrength.score >= seg
+                                      ? strengthColor
+                                      : isDark
+                                        ? 'bg-white/15'
+                                        : 'bg-[#DDD4ED]'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className={isDark ? 'text-[#C4BADB]' : 'text-[#5B5074]'}>
+                                Use 8+ chars, mixed case, number & symbol
+                              </span>
+                              <span
+                                className={`font-semibold ${
+                                  pwdStrength.score >= 3
+                                    ? isDark
+                                      ? 'text-[#42C99A]'
+                                      : 'text-[#137C58]'
+                                    : pwdStrength.score === 2
+                                      ? isDark
+                                        ? 'text-[#F2B95D]'
+                                        : 'text-[#A96507]'
+                                      : isDark
+                                        ? 'text-[#F07183]'
+                                        : 'text-[#C22B45]'
+                                }`}
+                              >
+                                {pwdStrength.label}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {mode === 'signup' && (
+                      <div className="relative">
+                        <Lock
+                          className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+                            isDark ? 'text-[#C4BADB]' : 'text-[#6F618F]'
+                          }`}
+                        />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          required
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder={t.confirmPasswordPlaceholder}
+                          aria-label={t.confirmPasswordPlaceholder}
+                          className={`w-full rounded-xl pl-10 pr-4 py-3 text-sm border outline-none transition-colors ${inputCls}`}
+                        />
+                      </div>
+                    )}
+
+                    {mode === 'signin' && (
+                      <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                        <label
+                          className={`inline-flex items-center gap-2 cursor-pointer select-none ${
+                            isDark ? 'text-[#E3DCF3]' : 'text-[#3F3559]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={rememberMe}
+                            onChange={(e) => setRememberMe(e.target.checked)}
+                            className="w-3.5 h-3.5 rounded accent-[#9A60EC]"
+                          />
+                          <span>{t.rememberMe}</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => switchMode('reset')}
+                          className={`font-medium hover:underline cursor-pointer ${
+                            isDark ? 'text-[#C195FF]' : 'text-[#6D3DC4]'
+                          }`}
+                        >
+                          {t.forgotPassword}
+                        </button>
+                      </div>
+                    )}
+
+                    {displayError && (
+                      <div
+                        role="alert"
+                        className={`rounded-xl px-3.5 py-2.5 text-xs border ${
+                          isDark
+                            ? 'border-[#F07183]/50 bg-[#F07183]/12 text-[#FFD6DC]'
+                            : 'border-[#C22B45]/35 bg-[#C22B45]/8 text-[#8F192D]'
+                        }`}
+                      >
+                        {displayError}
+                      </div>
+                    )}
+
+                    {statusMessage && (
+                      <div
+                        role="status"
+                        className={`rounded-xl px-3.5 py-2.5 text-xs border ${
+                          isDark
+                            ? 'border-[#42C99A]/45 bg-[#42C99A]/12 text-[#C8F7E6]'
+                            : 'border-[#168661]/35 bg-[#42C99A]/12 text-[#0E5E43]'
+                        }`}
+                      >
+                        {statusMessage}
+                      </div>
+                    )}
+
                     <button
-                      type="button"
-                      onClick={() => switchMode('signup')}
-                      className={`font-semibold hover:underline cursor-pointer ${
-                        isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
-                      }`}
+                      type="submit"
+                      disabled={busy || googleBusy || (mode === 'reset' && resetCooldown > 0)}
+                      className="group w-full py-3 px-5 rounded-xl font-semibold text-sm text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-60 shadow-[0_12px_28px_-10px_rgba(154,96,236,0.7)] hover:brightness-110"
+                      style={{
+                        background: 'linear-gradient(90deg, #7C3AED 0%, #9A60EC 55%, #B478F5 100%)',
+                      }}
                     >
-                      {t.signUpLink}
+                      <span>
+                        {busy
+                          ? 'Please wait…'
+                          : mode === 'signin'
+                            ? t.signInBtn
+                            : mode === 'signup'
+                              ? t.signUpBtn
+                              : resetCooldown > 0
+                                ? `Resend in ${resetCooldown}s`
+                                : t.resetBtn}
+                      </span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                     </button>
-                  </>
-                ) : mode === 'signup' ? (
-                  <>
-                    {t.hasAccount}{' '}
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signin')}
-                      className={`font-semibold hover:underline cursor-pointer ${
-                        isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
-                      }`}
-                    >
-                      {t.signInLink}
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => switchMode('signin')}
-                    className={`font-semibold hover:underline cursor-pointer ${
-                      isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
+                  </form>
+
+                  {mode !== 'reset' && (
+                    <>
+                      <div className="my-4 flex items-center gap-3 text-xs">
+                        <span
+                          className={`flex-1 h-px ${isDark ? 'bg-white/15' : 'bg-[#6E5F92]/20'}`}
+                        />
+                        <span className={isDark ? 'text-[#C4BADB]' : 'text-[#5B5074]'}>
+                          {t.orDivider}
+                        </span>
+                        <span
+                          className={`flex-1 h-px ${isDark ? 'bg-white/15' : 'bg-[#6E5F92]/20'}`}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleGoogleSignIn}
+                        disabled={googleBusy || busy}
+                        className={`w-full py-3 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2.5 border transition-colors cursor-pointer disabled:opacity-60 ${
+                          isDark
+                            ? 'bg-[#120A2A]/55 border-[#7A6A9E]/55 text-white hover:bg-[#241449]/75 hover:border-[#A774F2]'
+                            : 'bg-white border-[#CFC3E8] text-[#1A122E] hover:bg-[#F3EEFB]'
+                        }`}
+                      >
+                        <GoogleMark />
+                        <span>{googleBusy ? 'Connecting…' : t.googleBtn}</span>
+                      </button>
+                    </>
+                  )}
+
+                  <p
+                    className={`mt-4 text-center text-xs sm:text-[13px] ${
+                      isDark ? 'text-[#D6CEE8]' : 'text-[#5B5074]'
                     }`}
                   >
-                    {t.backToSignIn}
-                  </button>
-                )}
-              </p>
+                    {mode === 'signin' ? (
+                      <>
+                        {t.noAccount}{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('signup')}
+                          className={`font-semibold hover:underline cursor-pointer ${
+                            isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
+                          }`}
+                        >
+                          {t.signUpLink}
+                        </button>
+                      </>
+                    ) : mode === 'signup' ? (
+                      <>
+                        {t.hasAccount}{' '}
+                        <button
+                          type="button"
+                          onClick={() => switchMode('signin')}
+                          className={`font-semibold hover:underline cursor-pointer ${
+                            isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
+                          }`}
+                        >
+                          {t.signInLink}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signin')}
+                        className={`font-semibold hover:underline cursor-pointer ${
+                          isDark ? 'text-[#F9D8A1]' : 'text-[#783AD6]'
+                        }`}
+                      >
+                        {t.backToSignIn}
+                      </button>
+                    )}
+                  </p>
+                </div>
+              )}
 
               {/* Card Trust Strip */}
               <div
-                className={`mt-6 pt-4 border-t flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] ${
+                className={`mt-5 pt-4 border-t flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] ${
                   isDark
                     ? 'border-white/12 text-[#CFC6E4]'
                     : 'border-[#6E5F92]/20 text-[#5B5074]'
@@ -899,18 +1003,14 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
           </section>
         </div>
 
-        {/* Bottom-left tagline with vertical warm-gold bar */}
-        <footer className="pb-2 pt-2 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="flex items-stretch gap-3">
-            <span
-              className={`w-[3px] rounded-full shrink-0 ${
-                isDark ? 'bg-[#F9D8A1]' : 'bg-[#8A5E14]'
-              }`}
-              aria-hidden="true"
-            />
-            <div className="text-xs sm:text-sm leading-snug">
-              <p className={isDark ? 'text-white/95' : 'text-[#1A122E]'}>{t.tagline1}</p>
-              <p className={isDark ? 'text-white/90' : 'text-[#3F3559]'}>
+        {/* Bottom-left tagline */}
+        <footer className="cl-fade-up cl-delay-5 pb-2 pt-2 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex items-center gap-3 text-xs sm:text-sm leading-snug">
+            <div>
+              <p className={isDark ? 'text-white/95 drop-shadow-[0_1px_8px_rgba(8,4,22,0.8)]' : 'text-[#1A122E]'}>
+                {t.tagline1}
+              </p>
+              <p className={isDark ? 'text-white/90 drop-shadow-[0_1px_8px_rgba(8,4,22,0.8)]' : 'text-[#3F3559]'}>
                 {t.tagline2}{' '}
                 <span className={isDark ? 'text-[#F9D8A1] font-medium' : 'text-[#783AD6] font-semibold'}>
                   {t.taglineAccent}
@@ -918,7 +1018,7 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
               </p>
             </div>
           </div>
-          <p className={`text-[11px] ${isDark ? 'text-[#B9B1C9]' : 'text-[#5B5074]'}`}>
+          <p className={`text-[11px] ${isDark ? 'text-[#CFC7E3]' : 'text-[#5B5074]'}`}>
             © {new Date().getFullYear()} CrewLife · Personal finance organisation assistant
           </p>
         </footer>
@@ -933,13 +1033,17 @@ export function AuthGate({ errorMessage }: AuthGateProps) {
       >
         <div className="space-y-3 text-sm text-cl-muted leading-relaxed">
           <p>
-            Use <strong className="text-cl-text">Continue with Google</strong> for one-tap access,
-            or create an account using your email address and a password of at least 6 characters.
+            Use <strong className="text-cl-text">Continue with Google</strong> for instant verified
+            access, or sign up with your email and a strong password.
           </p>
           <p>
-            If you already registered with email and forgot your password, click{' '}
-            <strong className="text-cl-text">Forgot password?</strong> on the sign-in card to
-            receive a secure reset link.
+            New email accounts must verify once—either by clicking the link sent to your inbox or by
+            entering a <strong className="text-cl-text">6-digit SMS short code</strong> on your
+            mobile phone—before entering the dashboard.
+          </p>
+          <p>
+            Forgot your password? Click <strong className="text-cl-text">Forgot password?</strong>{' '}
+            on the sign-in card to receive a secure reset link.
           </p>
           <p className="text-xs pt-2 border-t border-cl-border">
             Your financial records, trips, voice notes, and AI chats are strictly isolated to your

@@ -36,6 +36,7 @@ export const users = pgTable(
     timezone: text('timezone').notNull().default('Asia/Qatar'),
     aviationProfession: text('aviation_profession').notNull().default(''),
     airline: text('airline').notNull().default(''),
+    avatarUrl: text('avatar_url').notNull().default(''),
     notificationPrefs: jsonb('notification_prefs')
       .$type<{
         billReminders: boolean;
