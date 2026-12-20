@@ -1,6 +1,11 @@
 import type { Request, Response, NextFunction } from 'express';
 import { eq, sql } from 'drizzle-orm';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import {
+  adminAuth,
+  AuthConfigError,
+  AuthServiceUnavailableError,
+  AuthTokenError,
+} from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { auditLogs, roles, users } from '../db/schema.ts';
 import { ensureSeeded } from '../db/seed.ts';
@@ -197,20 +202,46 @@ export const requireAuth = async (
     return;
   }
 
+  let decoded;
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
-    const hasVerifiedEmail = decoded.email_verified === true;
-    const hasVerifiedPhone =
-      typeof decoded.phone_number === 'string' && decoded.phone_number.trim().length > 0;
-
-    if (!hasVerifiedEmail && !hasVerifiedPhone) {
-      res.status(403).json({
-        error: 'Please verify your email address or phone number before accessing CrewLife.',
-        code: 'VERIFICATION_REQUIRED',
+    decoded = await adminAuth.verifyIdToken(token);
+  } catch (error) {
+    if (error instanceof AuthConfigError) {
+      console.error('Authentication configuration error:', error.message);
+      res.status(503).json({
+        error: 'Server authentication is not configured yet. Please try again shortly.',
       });
       return;
     }
+    if (error instanceof AuthServiceUnavailableError) {
+      console.error('Authentication service unavailable:', error.message);
+      res.status(503).json({
+        error: 'Authentication verification is temporarily unavailable. Please try again shortly.',
+      });
+      return;
+    }
+    if (error instanceof AuthTokenError) {
+      console.warn('Rejected invalid Firebase ID token:', error.message);
+    } else {
+      console.error('Token verification failed:', error);
+    }
+    res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' });
+    return;
+  }
 
+  const hasVerifiedEmail = decoded.email_verified === true;
+  const hasVerifiedPhone =
+    typeof decoded.phone_number === 'string' && decoded.phone_number.trim().length > 0;
+
+  if (!hasVerifiedEmail && !hasVerifiedPhone) {
+    res.status(403).json({
+      error: 'Please verify your email address or phone number before accessing CrewLife.',
+      code: 'VERIFICATION_REQUIRED',
+    });
+    return;
+  }
+
+  try {
     const dbUser = await resolveOrCreateDbUser(
       decoded.uid,
       decoded.email ?? '',
@@ -230,8 +261,10 @@ export const requireAuth = async (
     req.authUser = dbUser;
     next();
   } catch (error) {
-    console.error('Authentication check failed:', error);
-    res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' });
+    console.error('Database error during authentication:', error);
+    res.status(503).json({
+      error: 'The CrewLife database is temporarily unavailable. Please try again shortly.',
+    });
   }
 };
 

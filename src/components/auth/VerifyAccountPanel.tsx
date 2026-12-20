@@ -23,6 +23,7 @@ import {
   sendPhoneOtpCode,
   sendVerificationEmailToCurrentUser,
 } from '../../lib/firebase';
+import { sanitizeUserErrorMessage } from '../../lib/http';
 
 interface VerifyAccountPanelProps {
   user: User;
@@ -234,7 +235,11 @@ export function VerifyAccountPanel({
     }
   };
 
-  const displayError = localError || externalError;
+  const displayError = localError
+    ? sanitizeUserErrorMessage(localError)
+    : externalError
+      ? sanitizeUserErrorMessage(externalError)
+      : null;
   const inputCls = isDark
     ? 'bg-[#120A2A]/78 border-[#6E5F92]/50 text-white placeholder:text-[#A99EC4] focus:border-[#A774F2]'
     : 'bg-[#F8F6FC] border-[#D3C8EA] text-[#1A122E] placeholder:text-[#786D91] focus:border-[#783AD6]';

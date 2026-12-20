@@ -189,6 +189,7 @@ export default function App() {
       <AuthGate
         errorMessage={authError}
         onRetry={fbUser && isVerified && authError ? refreshWorkspace : undefined}
+        onAuthSuccess={refreshWorkspace}
       />
     );
   }

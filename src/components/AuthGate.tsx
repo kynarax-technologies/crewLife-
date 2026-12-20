@@ -29,6 +29,7 @@ import {
 import { sanitizeUserErrorMessage } from '../lib/http';
 import {
   activeFirebaseProjectId,
+  isFirebaseUserVerified,
   resetPasswordEmail,
   signInWithEmail,
   signInWithGoogle,
@@ -41,6 +42,7 @@ interface AuthGateProps {
   unverifiedUser?: User | null;
   onVerified?: () => Promise<void> | void;
   onRetry?: () => Promise<void> | void;
+  onAuthSuccess?: () => Promise<void> | void;
 }
 
 type AuthMode = 'signin' | 'signup' | 'reset';
@@ -307,7 +309,13 @@ function GoogleMark() {
 
 const FEATURE_ICONS = [Wallet, BarChart3, Plane, CalendarCheck2, Sparkles];
 
-export function AuthGate({ errorMessage, unverifiedUser, onVerified, onRetry }: AuthGateProps) {
+export function AuthGate({
+  errorMessage,
+  unverifiedUser,
+  onVerified,
+  onRetry,
+  onAuthSuccess,
+}: AuthGateProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -429,7 +437,10 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified, onRetry }: 
     setBusy(true);
     try {
       if (mode === 'signin') {
-        await signInWithEmail(email, password, rememberMe);
+        const cred = await signInWithEmail(email, password, rememberMe);
+        if (onAuthSuccess && isFirebaseUserVerified(cred.user)) {
+          await onAuthSuccess();
+        }
       } else {
         const res = await signUpWithEmail(email, password, fullName, rememberMe);
         if (!res.verificationEmailSent && res.verificationEmailError) {
@@ -451,7 +462,10 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified, onRetry }: 
     setAuthHelpKind(null);
     setStatusMessage(null);
     try {
-      await signInWithGoogle(rememberMe);
+      const cred = await signInWithGoogle(rememberMe);
+      if (onAuthSuccess && isFirebaseUserVerified(cred.user)) {
+        await onAuthSuccess();
+      }
     } catch (err) {
       captureAuthError(err);
     } finally {
