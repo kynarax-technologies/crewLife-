@@ -31,23 +31,38 @@ const envFirebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
 };
 
-const firebaseConfig =
-  envFirebaseConfig.apiKey && envFirebaseConfig.projectId && envFirebaseConfig.appId
-    ? {
-        apiKey: envFirebaseConfig.apiKey,
-        authDomain: envFirebaseConfig.authDomain || `${envFirebaseConfig.projectId}.firebaseapp.com`,
-        projectId: envFirebaseConfig.projectId,
-        ...(envFirebaseConfig.storageBucket
-          ? { storageBucket: envFirebaseConfig.storageBucket }
-          : {}),
-        ...(envFirebaseConfig.messagingSenderId
-          ? { messagingSenderId: envFirebaseConfig.messagingSenderId }
-          : {}),
-        appId: envFirebaseConfig.appId,
-      }
-    : defaultFirebaseConfig;
+export const isUsingEnvFirebaseConfig = Boolean(
+  envFirebaseConfig.apiKey && envFirebaseConfig.projectId && envFirebaseConfig.appId,
+);
+
+const firebaseConfig = isUsingEnvFirebaseConfig
+  ? {
+      apiKey: envFirebaseConfig.apiKey!,
+      authDomain: envFirebaseConfig.authDomain || `${envFirebaseConfig.projectId}.firebaseapp.com`,
+      projectId: envFirebaseConfig.projectId!,
+      ...(envFirebaseConfig.storageBucket
+        ? { storageBucket: envFirebaseConfig.storageBucket }
+        : {}),
+      ...(envFirebaseConfig.messagingSenderId
+        ? { messagingSenderId: envFirebaseConfig.messagingSenderId }
+        : {}),
+      appId: envFirebaseConfig.appId!,
+    }
+  : defaultFirebaseConfig;
 
 export const activeFirebaseProjectId = firebaseConfig.projectId;
+
+if (
+  typeof window !== 'undefined' &&
+  !isUsingEnvFirebaseConfig &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1' &&
+  !window.location.hostname.endsWith('.run.app')
+) {
+  console.warn(
+    `[CrewLife] VITE_FIREBASE_* variables were not set at build time; currently falling back to project "${activeFirebaseProjectId}". Configure VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, and VITE_FIREBASE_APP_ID in your hosting environment variables and redeploy.`,
+  );
+}
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);

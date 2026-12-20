@@ -6,7 +6,6 @@ import {
   CalendarCheck2,
   Check,
   ChevronDown,
-  ExternalLink,
   Eye,
   EyeOff,
   Globe,
@@ -46,8 +45,6 @@ type AuthMode = 'signin' | 'signup' | 'reset';
 type LangCode = 'EN' | 'FR' | 'ES';
 
 const PORTAL_CREW_BG = '/src/assets/images/crew_portal_bg_1797718827518.jpg';
-const FIREBASE_PROVIDERS_URL = `https://console.firebase.google.com/project/${activeFirebaseProjectId}/authentication/providers`;
-const FIREBASE_SETTINGS_URL = `https://console.firebase.google.com/project/${activeFirebaseProjectId}/authentication/settings`;
 
 const COPY: Record<
   LangCode,
@@ -257,31 +254,30 @@ function friendlyAuthError(err: unknown): string {
     msg.includes('operation-not-allowed') ||
     msg.includes('PASSWORD_LOGIN_DISABLED')
   ) {
-    return 'This sign-in or verification method is not enabled yet in Firebase Console. Please enable Email/Password (or Phone) under Authentication → Sign-in method, or continue with Google.';
+    return 'This sign-in method is currently unavailable. Please continue with Google, or try again shortly.';
   }
   if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
-    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-    return `Sign-in is not yet authorized on "${host}" for Firebase project "${activeFirebaseProjectId}". Add "${host}" under Authentication → Settings → Authorized domains in Firebase Console (and verify VITE_FIREBASE_* env vars match your project).`;
+    return 'Sign-in is not yet enabled on this web address. Please contact CrewLife support or try again shortly.';
   }
   if (code === 'auth/billing-not-enabled' || msg.includes('billing-not-enabled')) {
-    return 'SMS phone verification requires the Blaze plan in Firebase Console. Please verify using Email Link instead.';
+    return 'SMS verification is temporarily unavailable. Please verify your account using your email link instead.';
   }
   if (code === 'auth/invalid-phone-number') {
-    return 'That phone number format looks invalid. Include your country code and try again.';
+    return 'That phone number format looks invalid. Please include your country code and try again.';
   }
   if (code === 'auth/invalid-verification-code') {
     return 'That 6-digit code does not match. Please double-check your SMS and try again.';
   }
   if (code === 'auth/code-expired') {
-    return 'That verification code expired. Please tap Resend SMS code for a new one.';
+    return 'That verification code has expired. Please request a new SMS code.';
   }
   if (code === 'auth/credential-already-in-use' || code === 'auth/account-exists-with-different-credential') {
     return 'That phone number is already linked to another account. Please use a different number or verify by email.';
   }
   if (code === 'auth/captcha-check-failed' || code === 'auth/invalid-app-credential') {
-    return 'Security verification could not complete on this domain. Confirm this host is added to Authorized domains in Firebase Console, or verify using Email Link.';
+    return 'Security verification could not complete right now. Please verify using your email link instead.';
   }
-  return msg || 'Unable to complete sign-in. Please try again.';
+  return 'We couldn’t complete sign-in just now. Please try again, or contact support if the issue persists.';
 }
 
 function GoogleMark() {
@@ -354,13 +350,21 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const captureAuthError = (err: unknown) => {
     const code = (err as { code?: string })?.code ?? '';
     const msg = err instanceof Error ? err.message : String(err);
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'unknown';
+
     if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
-      setAuthHelpKind('domain');
+      console.warn(
+        `[CrewLife Auth] Domain "${host}" is not authorized on Firebase project "${activeFirebaseProjectId}".`,
+      );
+      setAuthHelpKind(null);
     } else if (
       code === 'auth/operation-not-allowed' ||
       msg.includes('operation-not-allowed') ||
       msg.includes('PASSWORD_LOGIN_DISABLED')
     ) {
+      console.warn(
+        `[CrewLife Auth] Provider disabled on Firebase project "${activeFirebaseProjectId}" (${code || msg}).`,
+      );
       setAuthHelpKind('provider');
     } else {
       setAuthHelpKind(null);
@@ -899,47 +903,16 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
                             : 'border-[#C22B45]/35 bg-[#C22B45]/8 text-[#8F192D]'
                         }`}
                       >
-                        <p>{displayError}</p>
-                        {authHelpKind === 'domain' && (
-                          <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
-                            <a
-                              href={FIREBASE_SETTINGS_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
-                            >
-                              <span>Open Authorized domains ({activeFirebaseProjectId})</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </div>
-                        )}
+                        <p className="leading-relaxed">{displayError}</p>
                         {authHelpKind === 'provider' && (
-                          <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
-                            <a
-                              href={FIREBASE_PROVIDERS_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
-                            >
-                              <span>Open Sign-in providers</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                            <a
-                              href={FIREBASE_SETTINGS_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
-                            >
-                              <span>Authorized domains</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
+                          <div className="pt-1.5 border-t border-current/15 flex items-center text-[11px]">
                             <button
                               type="button"
                               onClick={handleGoogleSignIn}
                               disabled={googleBusy || busy}
-                              className="font-semibold underline cursor-pointer hover:opacity-85"
+                              className="font-semibold underline underline-offset-2 cursor-pointer hover:opacity-85"
                             >
-                              Sign in with Google now
+                              Continue with Google instead
                             </button>
                           </div>
                         )}
