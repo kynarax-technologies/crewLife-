@@ -1,0 +1,61 @@
+name: Build CrewLife Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Live HTTPS CrewLife URL to wrap in the APK"
+        required: true
+        default: "https://crew-life.vercel.app"
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build installable CrewLife APK
+        env:
+          APP_URL: ${{ github.event.inputs.app_url || 'https://crew-life.vercel.app' }}
+        run: |
+          gradle :app:assembleDebug -PCREWLIFE_URL="${APP_URL}"
+          cp app/build/outputs/apk/debug/app-debug.apk CrewLife.apk
+          ls -lh CrewLife.apk
+
+      - name: Print APK SHA-256 fingerprint (for fullscreen assetlinks.json)
+        run: |
+          keytool -list -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -alias androiddebugkey \
+            -storepass android \
+            -keypass android | grep "SHA256:" || true
+
+      - name: Upload CrewLife.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrewLife-Android-APK
+          path: android/CrewLife.apk
+          retention-days: 30
