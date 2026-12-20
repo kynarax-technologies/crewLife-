@@ -197,6 +197,30 @@ html.light {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--cl-soft-purple) 22%, transparent);
 }
 
+/* Keep browser/iOS autofill inputs aligned with dark & light CrewLife surfaces */
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
+html.dark input:-webkit-autofill:active {
+  -webkit-text-fill-color: #F5F1FC !important;
+  caret-color: #F5F1FC;
+  -webkit-box-shadow: 0 0 0 1000px #17102E inset !important;
+  box-shadow: 0 0 0 1000px #17102E inset !important;
+  border-color: rgba(110, 95, 146, 0.65);
+  transition: background-color 9999s ease-out 0s;
+}
+
+html.light input:-webkit-autofill,
+html.light input:-webkit-autofill:hover,
+html.light input:-webkit-autofill:focus,
+html.light input:-webkit-autofill:active {
+  -webkit-text-fill-color: #1A122E !important;
+  caret-color: #1A122E;
+  -webkit-box-shadow: 0 0 0 1000px #F8F6FC inset !important;
+  box-shadow: 0 0 0 1000px #F8F6FC inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
 .cl-btn-primary {
   background-color: var(--cl-soft-purple);
   color: var(--cl-btn-primary-text);

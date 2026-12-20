@@ -24,8 +24,10 @@ import { Modal } from './ui/Modal';
 import { VerifyAccountPanel } from './auth/VerifyAccountPanel';
 import {
   evaluatePasswordStrength,
+  getMissingPasswordRequirements,
   validateEmailAddress,
 } from '../lib/authValidation';
+import { mapFirebaseAuthError } from '../lib/authErrors';
 import { sanitizeUserErrorMessage } from '../lib/http';
 import {
   activeFirebaseProjectId,
@@ -221,67 +223,7 @@ const COPY: Record<
 };
 
 function friendlyAuthError(err: unknown): string {
-  const code = (err as { code?: string })?.code ?? '';
-  const msg = err instanceof Error ? err.message : String(err);
-
-  if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
-    return 'Sign-in window was closed before completing. Please try again.';
-  }
-  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
-    return 'Your browser blocked the Google sign-in window. Please allow pop-ups or open CrewLife directly in Safari/Chrome.';
-  }
-  if (code === 'auth/network-request-failed' || msg.includes('network-request-failed')) {
-    return 'Network error while reaching Firebase Authentication. Please check your connection and try again.';
-  }
-  if (
-    code === 'auth/invalid-credential' ||
-    code === 'auth/wrong-password' ||
-    code === 'auth/user-not-found' ||
-    msg.includes('invalid-credential')
-  ) {
-    return 'Incorrect email address or password. Please check and try again.';
-  }
-  if (code === 'auth/invalid-email' || msg.includes('invalid-email')) {
-    return 'Please enter a valid email address.';
-  }
-  if (code === 'auth/email-already-in-use' || msg.includes('email-already-in-use')) {
-    return 'An account with this email already exists. Try signing in or resetting your password.';
-  }
-  if (code === 'auth/weak-password' || msg.includes('weak-password')) {
-    return 'Please choose a stronger password (at least 8 characters with letters and numbers).';
-  }
-  if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
-    return 'Too many attempts right now. Please wait a minute and try again.';
-  }
-  if (
-    code === 'auth/operation-not-allowed' ||
-    msg.includes('operation-not-allowed') ||
-    msg.includes('PASSWORD_LOGIN_DISABLED')
-  ) {
-    return 'This sign-in method is currently unavailable. Please continue with Google, or try again shortly.';
-  }
-  if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
-    return 'Sign-in is not yet enabled on this web address. Please contact CrewLife support or try again shortly.';
-  }
-  if (code === 'auth/billing-not-enabled' || msg.includes('billing-not-enabled')) {
-    return 'SMS verification is temporarily unavailable. Please verify your account using your email link instead.';
-  }
-  if (code === 'auth/invalid-phone-number') {
-    return 'That phone number format looks invalid. Please include your country code and try again.';
-  }
-  if (code === 'auth/invalid-verification-code') {
-    return 'That 6-digit code does not match. Please double-check your SMS and try again.';
-  }
-  if (code === 'auth/code-expired') {
-    return 'That verification code has expired. Please request a new SMS code.';
-  }
-  if (code === 'auth/credential-already-in-use' || code === 'auth/account-exists-with-different-credential') {
-    return 'That phone number is already linked to another account. Please use a different number or verify by email.';
-  }
-  if (code === 'auth/captcha-check-failed' || code === 'auth/invalid-app-credential') {
-    return 'Security verification could not complete right now. Please verify using your email link instead.';
-  }
-  return 'We couldn’t complete sign-in just now. Please try again, or contact support if the issue persists.';
+  return mapFirebaseAuthError(err);
 }
 
 function GoogleMark() {
@@ -419,17 +361,16 @@ export function AuthGate({
         setLocalError('Please enter your full name.');
         return;
       }
-      if (!pwdStrength.checks.minLength || pwdStrength.score < 2) {
-        setLocalError(
-          'Please use at least 8 characters and include a mix of letters, numbers, or a symbol.',
-        );
+      const missingRules = getMissingPasswordRequirements(password);
+      if (missingRules.length > 0) {
+        setLocalError(`Please choose a password that includes ${missingRules.join(', ')}.`);
         return;
       }
       if (password !== confirmPassword) {
         setLocalError('Passwords do not match. Please re-enter to confirm.');
         return;
       }
-    } else if (password.length < 6) {
+    } else if (!password) {
       setLocalError('Please enter your password.');
       return;
     }
@@ -825,7 +766,7 @@ export function AuthGate({
                         </div>
 
                         {mode === 'signup' && password.length > 0 && (
-                          <div className="px-0.5 space-y-1.5" aria-live="polite">
+                          <div className="px-0.5 space-y-2" aria-live="polite">
                             <div className="grid grid-cols-4 gap-1.5">
                               {[1, 2, 3, 4].map((seg) => (
                                 <span
@@ -840,17 +781,38 @@ export function AuthGate({
                                 />
                               ))}
                             </div>
-                            <div className="flex items-center justify-between text-[11px]">
-                              <span className={isDark ? 'text-[#C4BADB]' : 'text-[#5B5074]'}>
-                                Use 8+ chars, mixed case, number & symbol
-                              </span>
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                {[
+                                  { ok: pwdStrength.checks.minLength, label: '8+ chars' },
+                                  { ok: pwdStrength.checks.hasMixedCase, label: 'A-Z & a-z' },
+                                  { ok: pwdStrength.checks.hasNumber, label: 'Number' },
+                                  { ok: pwdStrength.checks.hasSymbol, label: 'Symbol (!@#)' },
+                                ].map((rule) => (
+                                  <span
+                                    key={rule.label}
+                                    className={`inline-flex items-center gap-1 ${
+                                      rule.ok
+                                        ? isDark
+                                          ? 'text-[#42C99A]'
+                                          : 'text-[#137C58]'
+                                        : isDark
+                                          ? 'text-[#B9B1C9]'
+                                          : 'text-[#6A5E86]'
+                                    }`}
+                                  >
+                                    <Check className={`w-3 h-3 ${rule.ok ? 'opacity-100' : 'opacity-30'}`} />
+                                    <span>{rule.label}</span>
+                                  </span>
+                                ))}
+                              </div>
                               <span
-                                className={`font-semibold ${
-                                  pwdStrength.score >= 3
+                                className={`font-semibold shrink-0 ${
+                                  pwdStrength.meetsPolicy
                                     ? isDark
                                       ? 'text-[#42C99A]'
                                       : 'text-[#137C58]'
-                                    : pwdStrength.score === 2
+                                    : pwdStrength.score >= 2
                                       ? isDark
                                         ? 'text-[#F2B95D]'
                                         : 'text-[#A96507]'

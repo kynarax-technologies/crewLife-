@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   evaluatePasswordStrength,
+  getMissingPasswordRequirements,
   isIdentityVerified,
   isValidOtpCode,
   maskEmail,
@@ -22,8 +23,18 @@ test('evaluatePasswordStrength enforces 8+ chars and scores mixed rules', () => 
   assert.equal(evaluatePasswordStrength('Ab1!').label, 'Too short');
   assert.equal(evaluatePasswordStrength('lowercaseonly').score, 1);
   assert.equal(evaluatePasswordStrength('Lower123').score, 3);
+  assert.equal(evaluatePasswordStrength('Lower123').meetsPolicy, false);
+  assert.deepEqual(getMissingPasswordRequirements('Lower123'), ['a symbol (e.g. ! @ # $ %)']);
   assert.equal(evaluatePasswordStrength('SkyCrew!2026').score, 4);
   assert.equal(evaluatePasswordStrength('SkyCrew!2026').label, 'Strong');
+  assert.equal(evaluatePasswordStrength('SkyCrew!2026').meetsPolicy, true);
+  assert.deepEqual(getMissingPasswordRequirements('SkyCrew!2026'), []);
+  assert.deepEqual(getMissingPasswordRequirements('abc'), [
+    'at least 8 characters',
+    'an uppercase letter',
+    'a number',
+    'a symbol (e.g. ! @ # $ %)',
+  ]);
 });
 
 test('normalizePhoneToE164 normalizes local, trunk-zero, and pasted international numbers', () => {

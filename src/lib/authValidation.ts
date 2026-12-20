@@ -4,9 +4,12 @@ export interface PasswordStrength {
   checks: {
     minLength: boolean;
     hasMixedCase: boolean;
+    hasUppercase: boolean;
+    hasLowercase: boolean;
     hasNumber: boolean;
     hasSymbol: boolean;
   };
+  meetsPolicy: boolean;
 }
 
 export interface CountryDialOption {
@@ -50,18 +53,26 @@ export function validateEmailAddress(raw: string): boolean {
 }
 
 export function evaluatePasswordStrength(password: string): PasswordStrength {
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
   const checks = {
     minLength: password.length >= 8,
-    hasMixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
+    hasUppercase,
+    hasLowercase,
+    hasMixedCase: hasUppercase && hasLowercase,
     hasNumber: /\d/.test(password),
     hasSymbol: /[^A-Za-z0-9]/.test(password),
   };
 
+  const meetsPolicy =
+    checks.minLength && checks.hasMixedCase && checks.hasNumber && checks.hasSymbol;
+
   if (password.length < 8) {
     return {
       score: password.length === 0 ? 0 : 1,
-      label: password.length === 0 ? 'Too short' : 'Too short',
+      label: 'Too short',
       checks,
+      meetsPolicy: false,
     };
   }
 
@@ -74,7 +85,18 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
   const label: PasswordStrength['label'] =
     score === 4 ? 'Strong' : score === 3 ? 'Good' : score === 2 ? 'Fair' : 'Weak';
 
-  return { score, label, checks };
+  return { score, label, checks, meetsPolicy };
+}
+
+export function getMissingPasswordRequirements(password: string): string[] {
+  const { checks } = evaluatePasswordStrength(password);
+  const missing: string[] = [];
+  if (!checks.minLength) missing.push('at least 8 characters');
+  if (!checks.hasUppercase) missing.push('an uppercase letter');
+  if (!checks.hasLowercase) missing.push('a lowercase letter');
+  if (!checks.hasNumber) missing.push('a number');
+  if (!checks.hasSymbol) missing.push('a symbol (e.g. ! @ # $ %)');
+  return missing;
 }
 
 export function normalizePhoneToE164(dialCode: string, localInput: string): string | null {
