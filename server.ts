@@ -2,10 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { db } from './src/db/index.ts';
+import { db, hasDatabaseConfig } from './src/db/index.ts';
 import {
   aiConversations,
   aiMessages,
@@ -59,9 +58,6 @@ import {
   transcribeCrewLifeAudio,
 } from './src/server/gemini.ts';
 import { adminRouter, getUserAiUsageCountToday } from './src/server/adminRoutes.ts';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 app.disable('x-powered-by');
@@ -180,9 +176,43 @@ app.post(
 
 app.use(express.json({ limit: '1mb' }));
 
-// Health check
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'crewlife' });
+// Health check (pass ?db=1 to verify PostgreSQL connectivity & schema readiness)
+app.get('/api/health', async (req, res) => {
+  if (req.query['db'] !== '1') {
+    res.json({ ok: true, service: 'crewlife' });
+    return;
+  }
+
+  if (!hasDatabaseConfig()) {
+    res.status(503).json({
+      ok: false,
+      service: 'crewlife',
+      db: { connected: false, schemaReady: false, reason: 'missing_env' },
+    });
+    return;
+  }
+
+  try {
+    await db.execute(sql`SELECT 1`);
+    const schemaRes = await db.execute(sql`SELECT to_regclass('public.users') AS users_table`);
+    const firstRow = (schemaRes.rows?.[0] ?? {}) as { users_table?: string | null };
+    const schemaReady = Boolean(firstRow.users_table);
+    res.status(schemaReady ? 200 : 503).json({
+      ok: schemaReady,
+      service: 'crewlife',
+      db: {
+        connected: true,
+        schemaReady,
+        ...(schemaReady ? {} : { reason: 'schema_missing' }),
+      },
+    });
+  } catch {
+    res.status(503).json({
+      ok: false,
+      service: 'crewlife',
+      db: { connected: false, schemaReady: false, reason: 'db_unreachable' },
+    });
+  }
 });
 
 // Public metadata (enabled currencies only, zero user data)
@@ -1912,7 +1942,8 @@ async function startServer() {
   const httpServer = http.createServer(app);
 
   if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(vitePkg);
     const disableHmr = process.env['DISABLE_HMR'] === 'true';
     const vite = await createViteServer({
       server: {
@@ -1924,7 +1955,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.use((_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

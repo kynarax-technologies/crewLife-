@@ -1,6 +1,20 @@
+import fs from 'fs';
+import path from 'path';
 import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+
+function readDefaultFirebaseProjectId(): string | undefined {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { projectId?: string };
+      return parsed.projectId?.trim();
+    }
+  } catch {
+    // Ignore missing or unreadable local config when FIREBASE_PROJECT_ID env is provided.
+  }
+  return undefined;
+}
 
 function initFirebaseAdminApp() {
   if (getApps().length) return getApp();
@@ -8,7 +22,7 @@ function initFirebaseAdminApp() {
   const projectId =
     process.env['FIREBASE_PROJECT_ID']?.trim() ||
     process.env['VITE_FIREBASE_PROJECT_ID']?.trim() ||
-    firebaseConfig.projectId;
+    readDefaultFirebaseProjectId();
 
   const rawServiceAccount = process.env['FIREBASE_SERVICE_ACCOUNT_JSON']?.trim();
   if (rawServiceAccount) {
@@ -23,7 +37,7 @@ function initFirebaseAdminApp() {
     }
   }
 
-  return initializeApp({ projectId });
+  return initializeApp(projectId ? { projectId } : undefined);
 }
 
 const adminApp = initFirebaseAdminApp();

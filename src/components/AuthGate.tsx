@@ -226,6 +226,12 @@ function friendlyAuthError(err: unknown): string {
   if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
     return 'Sign-in window was closed before completing. Please try again.';
   }
+  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+    return 'Your browser blocked the Google sign-in window. Please allow pop-ups or open CrewLife directly in Safari/Chrome.';
+  }
+  if (code === 'auth/network-request-failed' || msg.includes('network-request-failed')) {
+    return 'Network error while reaching Firebase Authentication. Please check your connection and try again.';
+  }
   if (
     code === 'auth/invalid-credential' ||
     code === 'auth/wrong-password' ||
@@ -246,8 +252,16 @@ function friendlyAuthError(err: unknown): string {
   if (code === 'auth/too-many-requests' || msg.includes('too-many-requests')) {
     return 'Too many attempts right now. Please wait a minute and try again.';
   }
-  if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+  if (
+    code === 'auth/operation-not-allowed' ||
+    msg.includes('operation-not-allowed') ||
+    msg.includes('PASSWORD_LOGIN_DISABLED')
+  ) {
     return 'This sign-in or verification method is not enabled yet in Firebase Console. Please enable Email/Password (or Phone) under Authentication → Sign-in method, or continue with Google.';
+  }
+  if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Sign-in is not yet authorized on "${host}" for Firebase project "${activeFirebaseProjectId}". Add "${host}" under Authentication → Settings → Authorized domains in Firebase Console (and verify VITE_FIREBASE_* env vars match your project).`;
   }
   if (code === 'auth/billing-not-enabled' || msg.includes('billing-not-enabled')) {
     return 'SMS phone verification requires the Blaze plan in Firebase Console. Please verify using Email Link instead.';
@@ -315,7 +329,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [showProviderHelp, setShowProviderHelp] = useState(false);
+  const [authHelpKind, setAuthHelpKind] = useState<'provider' | 'domain' | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const t = COPY[lang];
@@ -331,7 +345,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setLocalError(null);
-    setShowProviderHelp(false);
+    setAuthHelpKind(null);
     setStatusMessage(null);
     setPassword('');
     setConfirmPassword('');
@@ -340,19 +354,24 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const captureAuthError = (err: unknown) => {
     const code = (err as { code?: string })?.code ?? '';
     const msg = err instanceof Error ? err.message : String(err);
-    const isProviderConfigErr =
+    if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+      setAuthHelpKind('domain');
+    } else if (
       code === 'auth/operation-not-allowed' ||
-      code === 'auth/unauthorized-domain' ||
       msg.includes('operation-not-allowed') ||
-      msg.includes('unauthorized-domain');
-    setShowProviderHelp(isProviderConfigErr);
+      msg.includes('PASSWORD_LOGIN_DISABLED')
+    ) {
+      setAuthHelpKind('provider');
+    } else {
+      setAuthHelpKind(null);
+    }
     setLocalError(friendlyAuthError(err));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
-    setShowProviderHelp(false);
+    setAuthHelpKind(null);
     setStatusMessage(null);
 
     if (!validateEmailAddress(email)) {
@@ -419,7 +438,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const handleGoogleSignIn = async () => {
     setGoogleBusy(true);
     setLocalError(null);
-    setShowProviderHelp(false);
+    setAuthHelpKind(null);
     setStatusMessage(null);
     try {
       await signInWithGoogle(rememberMe);
@@ -881,7 +900,20 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
                         }`}
                       >
                         <p>{displayError}</p>
-                        {showProviderHelp && (
+                        {authHelpKind === 'domain' && (
+                          <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+                            <a
+                              href={FIREBASE_SETTINGS_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
+                            >
+                              <span>Open Authorized domains ({activeFirebaseProjectId})</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        )}
+                        {authHelpKind === 'provider' && (
                           <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
                             <a
                               href={FIREBASE_PROVIDERS_URL}

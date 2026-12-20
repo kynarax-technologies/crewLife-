@@ -37,9 +37,12 @@ const firebaseConfig =
         apiKey: envFirebaseConfig.apiKey,
         authDomain: envFirebaseConfig.authDomain || `${envFirebaseConfig.projectId}.firebaseapp.com`,
         projectId: envFirebaseConfig.projectId,
-        storageBucket:
-          envFirebaseConfig.storageBucket || `${envFirebaseConfig.projectId}.firebasestorage.app`,
-        messagingSenderId: envFirebaseConfig.messagingSenderId || '',
+        ...(envFirebaseConfig.storageBucket
+          ? { storageBucket: envFirebaseConfig.storageBucket }
+          : {}),
+        ...(envFirebaseConfig.messagingSenderId
+          ? { messagingSenderId: envFirebaseConfig.messagingSenderId }
+          : {}),
         appId: envFirebaseConfig.appId,
       }
     : defaultFirebaseConfig;

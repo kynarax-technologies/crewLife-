@@ -6,9 +6,23 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
+function getConnectionString(): string | undefined {
+  return (
+    process.env['DATABASE_URL']?.trim() ||
+    process.env['POSTGRES_URL']?.trim() ||
+    process.env['POSTGRES_URL_NON_POOLING']?.trim() ||
+    process.env['SUPABASE_DB_URL']?.trim() ||
+    undefined
+  );
+}
+
+export function hasDatabaseConfig(): boolean {
+  return Boolean(process.env['SQL_HOST']?.trim() || getConnectionString());
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
-    const connectionString = process.env['DATABASE_URL']?.trim();
+    const connectionString = getConnectionString();
     const isVercel = Boolean(process.env['VERCEL']);
 
     global._postgresPool =
