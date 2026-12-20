@@ -19,8 +19,32 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
+import defaultFirebaseConfig from '../../firebase-applet-config.json';
 import { isIdentityVerified } from './authValidation';
+
+const envFirebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim(),
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim(),
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim(),
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim(),
+  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
+};
+
+const firebaseConfig =
+  envFirebaseConfig.apiKey && envFirebaseConfig.projectId && envFirebaseConfig.appId
+    ? {
+        apiKey: envFirebaseConfig.apiKey,
+        authDomain: envFirebaseConfig.authDomain || `${envFirebaseConfig.projectId}.firebaseapp.com`,
+        projectId: envFirebaseConfig.projectId,
+        storageBucket:
+          envFirebaseConfig.storageBucket || `${envFirebaseConfig.projectId}.firebasestorage.app`,
+        messagingSenderId: envFirebaseConfig.messagingSenderId || '',
+        appId: envFirebaseConfig.appId,
+      }
+    : defaultFirebaseConfig;
+
+export const activeFirebaseProjectId = firebaseConfig.projectId;
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);

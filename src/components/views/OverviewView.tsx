@@ -53,6 +53,9 @@ import {
 } from '../../lib/tripLandmarks';
 import { DestinationLandmark } from '../ui/DestinationLandmark';
 import { EmptyState } from '../ui/FeedbackStates';
+import { useTheme } from '../../lib/theme';
+
+const QATAR_SKYLINE_BANNER = '/src/assets/images/qatar_skyline_banner_1797723398362.jpg';
 
 // Palette inspired by the Overview design with Wine accents for category graphs
 const DONUT_COLORS = [
@@ -125,6 +128,8 @@ export function OverviewView({
   onOpenQuickExpense,
 }: OverviewViewProps) {
   const { user, dashboard, budgets, expenses, income, announcements } = workspace;
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   const [selectedMonth, setSelectedMonth] = useState(workspace.currentMonth);
   const [range, setRange] = useState<CashflowRange>('6M');
@@ -243,25 +248,49 @@ export function OverviewView({
         </div>
       )}
 
-      {/* Band 1: Clean Greeting Row + Month Selector Pill */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-        <div>
-          <h1 className="font-display text-[28px] sm:text-[32px] font-bold tracking-tight text-cl-text leading-tight">
+      {/* Band 1: Good Morning Hero Banner with Qatar Skyscraper Skyline */}
+      <header className="relative overflow-hidden rounded-[20px] border border-cl-border px-5 py-5 sm:px-7 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_14px_34px_-22px_rgba(14,10,29,0.75)]">
+        <img
+          src={QATAR_SKYLINE_BANNER}
+          alt="Doha, Qatar skyline at twilight"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-[50%_46%]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: isDark
+              ? 'linear-gradient(96deg, rgba(14, 10, 29, 0.90) 0%, rgba(23, 18, 38, 0.72) 48%, rgba(23, 18, 38, 0.30) 100%)'
+              : 'linear-gradient(96deg, rgba(246, 244, 251, 0.94) 0%, rgba(246, 244, 251, 0.80) 48%, rgba(236, 229, 250, 0.32) 100%)',
+          }}
+        />
+
+        <div className="relative z-10">
+          <h1
+            className={`font-display text-[28px] sm:text-[32px] font-bold tracking-tight leading-tight ${
+              isDark ? 'text-white drop-shadow-[0_2px_12px_rgba(10,6,22,0.7)]' : 'text-[#1A122E]'
+            }`}
+          >
             {greeting}
             {firstName ? `, ${firstName}` : ''}
           </h1>
-          <p className="mt-1 text-sm text-cl-muted">
+          <p
+            className={`mt-1 text-sm font-medium ${
+              isDark ? 'text-[#DDD5EE] drop-shadow-[0_1px_8px_rgba(10,6,22,0.7)]' : 'text-[#3F3559]'
+            }`}
+          >
             Here&apos;s your financial overview
           </p>
         </div>
 
-        <div className="relative self-start sm:self-auto shrink-0">
+        <div className="relative z-10 self-start sm:self-auto shrink-0">
           <Calendar className="w-4 h-4 text-cl-muted pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
           <select
             aria-label="Select overview month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="appearance-none cl-glass rounded-full pl-9 pr-9 py-2 text-xs sm:text-sm font-medium text-cl-text outline-none cursor-pointer hover:border-cl-purple/60 focus:border-cl-purple"
+            className="appearance-none cl-glass-elevated rounded-full pl-9 pr-9 py-2 text-xs sm:text-sm font-medium text-cl-text outline-none cursor-pointer hover:border-cl-purple/60 focus:border-cl-purple"
           >
             {monthOptions.map((opt) => (
               <option key={opt.value} value={opt.value} className="bg-cl-surface text-cl-text">

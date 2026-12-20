@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   Check,
   ChevronDown,
+  ExternalLink,
   Eye,
   EyeOff,
   Globe,
@@ -27,6 +28,7 @@ import {
   validateEmailAddress,
 } from '../lib/authValidation';
 import {
+  activeFirebaseProjectId,
   resetPasswordEmail,
   signInWithEmail,
   signInWithGoogle,
@@ -44,6 +46,8 @@ type AuthMode = 'signin' | 'signup' | 'reset';
 type LangCode = 'EN' | 'FR' | 'ES';
 
 const PORTAL_CREW_BG = '/src/assets/images/crew_portal_bg_1797718827518.jpg';
+const FIREBASE_PROVIDERS_URL = `https://console.firebase.google.com/project/${activeFirebaseProjectId}/authentication/providers`;
+const FIREBASE_SETTINGS_URL = `https://console.firebase.google.com/project/${activeFirebaseProjectId}/authentication/settings`;
 
 const COPY: Record<
   LangCode,
@@ -311,6 +315,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [showProviderHelp, setShowProviderHelp] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const t = COPY[lang];
@@ -326,14 +331,28 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setLocalError(null);
+    setShowProviderHelp(false);
     setStatusMessage(null);
     setPassword('');
     setConfirmPassword('');
   };
 
+  const captureAuthError = (err: unknown) => {
+    const code = (err as { code?: string })?.code ?? '';
+    const msg = err instanceof Error ? err.message : String(err);
+    const isProviderConfigErr =
+      code === 'auth/operation-not-allowed' ||
+      code === 'auth/unauthorized-domain' ||
+      msg.includes('operation-not-allowed') ||
+      msg.includes('unauthorized-domain');
+    setShowProviderHelp(isProviderConfigErr);
+    setLocalError(friendlyAuthError(err));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLocalError(null);
+    setShowProviderHelp(false);
     setStatusMessage(null);
 
     if (!validateEmailAddress(email)) {
@@ -351,7 +370,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
           'If an account exists for that email, a password reset link is on its way. Please check your inbox and spam folder.',
         );
       } catch (err) {
-        setLocalError(friendlyAuthError(err));
+        captureAuthError(err);
       } finally {
         setBusy(false);
       }
@@ -391,7 +410,7 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
         }
       }
     } catch (err) {
-      setLocalError(friendlyAuthError(err));
+      captureAuthError(err);
     } finally {
       setBusy(false);
     }
@@ -400,11 +419,12 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const handleGoogleSignIn = async () => {
     setGoogleBusy(true);
     setLocalError(null);
+    setShowProviderHelp(false);
     setStatusMessage(null);
     try {
       await signInWithGoogle(rememberMe);
     } catch (err) {
-      setLocalError(friendlyAuthError(err));
+      captureAuthError(err);
     } finally {
       setGoogleBusy(false);
     }
@@ -854,13 +874,43 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
                     {displayError && (
                       <div
                         role="alert"
-                        className={`rounded-xl px-3.5 py-2.5 text-xs border ${
+                        className={`rounded-xl px-3.5 py-2.5 text-xs border space-y-2 ${
                           isDark
                             ? 'border-[#F07183]/50 bg-[#F07183]/12 text-[#FFD6DC]'
                             : 'border-[#C22B45]/35 bg-[#C22B45]/8 text-[#8F192D]'
                         }`}
                       >
-                        {displayError}
+                        <p>{displayError}</p>
+                        {showProviderHelp && (
+                          <div className="pt-1.5 border-t border-current/15 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+                            <a
+                              href={FIREBASE_PROVIDERS_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
+                            >
+                              <span>Open Sign-in providers</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                            <a
+                              href={FIREBASE_SETTINGS_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold underline hover:opacity-85"
+                            >
+                              <span>Authorized domains</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={handleGoogleSignIn}
+                              disabled={googleBusy || busy}
+                              className="font-semibold underline cursor-pointer hover:opacity-85"
+                            >
+                              Sign in with Google now
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
