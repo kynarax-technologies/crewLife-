@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { auth, authFetch, isFirebaseUserVerified, logOut } from './lib/firebase';
+import { ApiError, readApiJson, sanitizeUserErrorMessage } from './lib/http';
 import type { NavSection, WorkspacePayload } from './types/crewlife';
 import { CrewLifeMark } from './components/ui/CrewLifeMark';
 import { CurrencyRateBar } from './components/ui/CurrencyRateBar';
@@ -105,16 +106,7 @@ export default function App() {
     setLoadingWs(true);
     try {
       const res = await authFetch('/api/bootstrap');
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.code === 'VERIFICATION_REQUIRED') {
-          setIsVerified(false);
-          setWorkspace(null);
-          setAuthError(null);
-          return;
-        }
-        throw new Error(data.error || 'Unable to load your workspace.');
-      }
+      const data = await readApiJson<WorkspacePayload>(res, 'Unable to load your workspace.');
       setWorkspace(data);
       setQeCurrency(data.user.preferredCurrency);
       setQiCurrency(data.user.preferredCurrency);
@@ -122,7 +114,14 @@ export default function App() {
       setQiDate(data.todayIso);
       setAuthError(null);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to load workspace.';
+      if (err instanceof ApiError && err.code === 'VERIFICATION_REQUIRED') {
+        setIsVerified(false);
+        setWorkspace(null);
+        setAuthError(null);
+        return;
+      }
+      const rawMsg = err instanceof Error ? err.message : 'Unable to load your workspace.';
+      const msg = sanitizeUserErrorMessage(rawMsg, 'Unable to load your workspace.');
       setAuthError(msg);
       if (msg.includes('Invalid or expired') || msg.includes('suspended')) {
         setWorkspace(null);
@@ -186,7 +185,12 @@ export default function App() {
   }
 
   if (!fbUser || (!workspace && !loadingWs)) {
-    return <AuthGate errorMessage={authError} />;
+    return (
+      <AuthGate
+        errorMessage={authError}
+        onRetry={fbUser && isVerified && authError ? refreshWorkspace : undefined}
+      />
+    );
   }
 
   if (!workspace) {
@@ -614,8 +618,7 @@ export default function App() {
                   expenseDate: qeDate,
                 }),
               });
-              const data = await res.json();
-              if (!res.ok) throw new Error(data.error || 'Could not save expense.');
+              await readApiJson(res, 'Could not save expense.');
               setQeTitle('');
               setQeAmount('');
               setQuickExpenseOpen(false);
@@ -682,8 +685,7 @@ export default function App() {
                   incomeDate: qiDate,
                 }),
               });
-              const data = await res.json();
-              if (!res.ok) throw new Error(data.error || 'Could not save income.');
+              await readApiJson(res, 'Could not save income.');
               setQiTitle('');
               setQiAmount('');
               setQuickIncomeOpen(false);

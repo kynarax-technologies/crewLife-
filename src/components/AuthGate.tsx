@@ -26,6 +26,7 @@ import {
   evaluatePasswordStrength,
   validateEmailAddress,
 } from '../lib/authValidation';
+import { sanitizeUserErrorMessage } from '../lib/http';
 import {
   activeFirebaseProjectId,
   resetPasswordEmail,
@@ -39,6 +40,7 @@ interface AuthGateProps {
   errorMessage?: string | null;
   unverifiedUser?: User | null;
   onVerified?: () => Promise<void> | void;
+  onRetry?: () => Promise<void> | void;
 }
 
 type AuthMode = 'signin' | 'signup' | 'reset';
@@ -305,7 +307,7 @@ function GoogleMark() {
 
 const FEATURE_ICONS = [Wallet, BarChart3, Plane, CalendarCheck2, Sparkles];
 
-export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateProps) {
+export function AuthGate({ errorMessage, unverifiedUser, onVerified, onRetry }: AuthGateProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -329,7 +331,11 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const t = COPY[lang];
-  const displayError = localError || errorMessage;
+  const displayError = localError
+    ? sanitizeUserErrorMessage(localError)
+    : errorMessage
+      ? sanitizeUserErrorMessage(errorMessage)
+      : null;
   const pwdStrength = evaluatePasswordStrength(password);
 
   useEffect(() => {
@@ -904,16 +910,30 @@ export function AuthGate({ errorMessage, unverifiedUser, onVerified }: AuthGateP
                         }`}
                       >
                         <p className="leading-relaxed">{displayError}</p>
-                        {authHelpKind === 'provider' && (
-                          <div className="pt-1.5 border-t border-current/15 flex items-center text-[11px]">
-                            <button
-                              type="button"
-                              onClick={handleGoogleSignIn}
-                              disabled={googleBusy || busy}
-                              className="font-semibold underline underline-offset-2 cursor-pointer hover:opacity-85"
-                            >
-                              Continue with Google instead
-                            </button>
+                        {(authHelpKind === 'provider' || (!localError && onRetry)) && (
+                          <div className="pt-1.5 border-t border-current/15 flex items-center gap-4 text-[11px]">
+                            {!localError && onRetry && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void onRetry();
+                                }}
+                                disabled={googleBusy || busy}
+                                className="font-semibold underline underline-offset-2 cursor-pointer hover:opacity-85"
+                              >
+                                Try again
+                              </button>
+                            )}
+                            {authHelpKind === 'provider' && (
+                              <button
+                                type="button"
+                                onClick={handleGoogleSignIn}
+                                disabled={googleBusy || busy}
+                                className="font-semibold underline underline-offset-2 cursor-pointer hover:opacity-85"
+                              >
+                                Continue with Google instead
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
